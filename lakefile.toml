@@ -1,0 +1,24 @@
+name = "graph-counting"
+version = "0.1.0"
+defaultTargets = ["GraphCounting"]
+testDriver = "Audit"
+
+[[require]]
+name = "cslib-frontier"
+git = "https://github.com/cslib-community/cslib-frontier"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "GraphCounting"
+
+[[lean_lib]]
+name = "Audit"
+
+[[lean_lib]]
+name = "Specification"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

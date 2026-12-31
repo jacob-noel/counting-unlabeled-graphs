@@ -1,0 +1,3124 @@
+% Typeset with XeLaTeX. Figures and references are included in this file.
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,mathrsfs,stmaryrd}
+% stmaryrd supplies no bold face; its symbols retain their normal weight.
+\SetSymbolFont{stmry}{bold}{U}{stmry}{m}{n}
+\usepackage{array,tabularx,booktabs,enumitem,float,graphicx}
+\usepackage{microtype}
+\usepackage{needspace}
+\usepackage{xcolor}
+\interfootnotelinepenalty=10000
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,calc,positioning}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,
+  citecolor=green!40!black,urlcolor=blue!60!black]{hyperref}
+
+\numberwithin{equation}{section}
+\numberwithin{table}{section}
+\numberwithin{figure}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\leaninline}[1]{{\small\ttfamily #1}}
+\setcounter{tocdepth}{1}
+\renewcommand{\thepart}{\Roman{part}}
+\hypersetup{
+  bookmarksdepth=2,
+  pdfauthor={Jacob Noel},
+  pdftitle={Counting unlabeled graphs is \#P\unichar{8321}-complete},
+  pdfsubject={Counting complexity of unlabeled graphs. 2020 Mathematics Subject Classification. Primary 68Q17, 05C30. Secondary 05E18, 68Q15.},
+  pdfkeywords={Unlabeled graphs, graph enumeration, unary counting complexity,
+  Burnside's lemma, combinatorial interpretation, Wilfian formulas}}
+\title[Counting unlabeled graphs is $\#\mathrm{P}_1$-complete]
+  {Counting unlabeled graphs is $\#\mathrm{P}_1$-complete}
+\author{Jacob Noel}
+\email{contact@jacob-noel.com}
+\date{}
+\AddToHook{cmd/@settitle/before}{\global\topskip=12pt\relax}
+\subjclass[2020]{Primary 68Q17, 05C30; Secondary 05E18, 68Q15}
+\keywords{Unlabeled graphs, graph enumeration, unary counting complexity,
+  Burnside's lemma, combinatorial interpretation, Wilfian formulas}
+
+\colorlet{ink}{black}
+\colorlet{slate}{black!87}
+\colorlet{plum}{black!77}
+\colorlet{muted}{black!60}
+\tikzset{
+  paper/.style={x=1pt,y=1pt,inner sep=0pt,outer sep=0pt,
+    font=\fontsize{9.75pt}{11.7pt}\selectfont,
+    text=ink,draw=ink,line cap=round,line join=round},
+  edge/.style={line width=.62pt,-{Stealth[length=4.5pt,width=3.6pt]}},
+  arrow/.style={edge,draw=slate},
+  brace/.style={line width=.45pt,draw=slate,decorate,decoration={brace,amplitude=3pt}},
+  guide/.style={line width=.48pt,draw=slate,
+    -{Stealth[length=4pt,width=3.1pt]}},
+  reading/.style={font=\fontsize{9pt}{10.5pt}\selectfont\itshape}
+}
+
+\begin{document}
+
+\begin{abstract}
+Let $u_n$ count the isomorphism classes of simple undirected graphs on $n$ vertices. We
+prove that $1^n\mapsto u_n$ is $\#\mathrm P_1$-complete under deterministic polynomial-time
+nonadaptive reductions. Membership answers Pak's question about a combinatorial
+interpretation of $u_n$, while hardness makes Wilf's conjecture for this sequence equivalent
+to $\#\mathrm P_1\not\subseteq\mathrm{FP}$. Both proofs use the identity term in Burnside's
+sum. For hardness we exploit its separation from smaller terms to recover the incidences of
+a computation from the binary digits of graph counts. For membership we exploit its size to absorb cancellation. A reflected determinant lets us
+pass from fixed graphs to weighted colorings by averaging one row at a time.
+The same argument gives a $\#\mathrm P$ verifier for counting unlabeled graphs whose vertex
+degrees belong to a prescribed set, including the case of regular graphs with the degree
+supplied as input. We also prove that the first difference $u_n-u_{n-1}$, which counts
+unlabeled graphs without isolated vertices, is itself $\#\mathrm P_1$-complete.
+
+Lean proofs of Theorems~\ref{stmt:1.1} and~\ref{stmt:1.3} and their corollaries
+accompany the paper (Appendix~\ref{sec:B}).
+\end{abstract}
+\maketitle
+\tableofcontents
+
+\Needspace{6\baselineskip}
+\section{Two questions about one sequence}
+\label{sec:1}
+
+There are $2^{\binom n2}$ simple graphs on $[n]=\{1,\ldots,n\}$. Counted up to isomorphism,
+they give the sequence $u_n$ (OEIS A000088~\cite{oeis}), which begins at $n=0$ with
+\[
+ 1,\ 1,\ 2,\ 4,\ 11,\ 34,\ 156,\ 1044,\ \ldots .
+\]
+In 1982 Wilf~\cite[Example 3]{wilf} asked how efficiently these numbers could be computed.
+His conjecture, as stated by Pak~\cite[\S{}1.2, Conjecture 1.1]{pak-icm}, is that $u_n$ has no
+Wilfian formula of type (W1), that is, no algorithm computing it exactly in time polynomial
+in $n$. Pak~\cite[Open Problem 4.1]{pak-interpretation} asks whether $u_n$ counts witnesses verifiable in
+polynomial time.
+
+\looseness=-1
+We write $u(1^n)=u_n$, with unary input $1^n$ ($n$ ones) and binary output. Time is measured
+in bit operations, and $\mathrm{FP}$ denotes the functions computable in deterministic
+polynomial time. In Valiant's notation~\cite[\S{}5]{valiant}, $f\in\#\mathrm P_1$ if
+$f(1^\ell)$ counts the accepting paths of a fixed nondeterministic polynomial-time Turing
+machine. Equivalently, it counts \emph{witnesses}, binary strings of prescribed polynomial
+length that pass a deterministic polynomial-time test (\S{}\ref{sec:6.4}). For general
+binary inputs the corresponding class is $\#\mathrm P$.
+
+A nonadaptive reduction $f\le_{\mathrm{tt}}^p g$ specifies all queries to $g$ before seeing
+any replies. Forming the queries, reading the replies, and computing $f$ from them must
+together take polynomial time in the input length.
+
+\Needspace{4.2\baselineskip}
+\begin{theorem}\label{stmt:1.1}
+The function $u$ belongs to $\#\mathrm P_1$, and $f\le_{\mathrm{tt}}^p u$ for every
+$f\in\#\mathrm P_1$. Thus $u$ is $\#\mathrm P_1$-complete.
+\end{theorem}
+
+\Needspace{4.2\baselineskip}
+\begin{corollary}\label{stmt:1.2}
+The following equivalences hold.
+\[
+ \begin{aligned}
+ u\in\mathrm{FP} &\iff \#\mathrm P_1\subseteq\mathrm{FP},\\
+ \text{Wilf's conjecture for unlabeled graphs} &\iff \#\mathrm P_1\not\subseteq\mathrm{FP}.
+ \end{aligned}
+\]
+\end{corollary}
+
+\begin{proof}
+The forward implication follows from the hardness half of Theorem~\ref{stmt:1.1}. We prove
+the converse independently of the membership half by counting pairs $(A,\pi)$ of a graph
+on $[n]$ and one of its automorphisms. An isomorphism class with automorphism group of
+order $a$ contributes $n!/a$ labeled graphs and hence $(n!/a)a=n!$ pairs. A witness
+specifies the upper triangle of the adjacency matrix and a permutation, each uniquely
+encoded. Checking adjacency preservation puts $n!u_n$ in $\#\mathrm P_1$, so under the
+assumed inclusion we can compute this integer and divide by $n!$ in polynomial bit time.
+\end{proof}
+
+The same argument shows that $1^n\mapsto n!u_n$ is $\#\mathrm P_1$-complete, since one
+query to the pair count followed by division recovers $u_n$.
+
+\looseness=-1
+A further consequence of Corollary~\ref{stmt:1.2} is that $u\in\mathrm{FP}$ would imply
+$\mathrm E=\mathrm{NE}$, the equality of deterministic and nondeterministic time $2^{O(k)}$
+on inputs of length $k$. Indeed, given an input $x$ to a machine for a language in
+$\mathrm{NE}$, let $m$ have binary expansion $1x$. A $\#\mathrm P_1$ machine on $1^m$ can
+recover $x$ and count the accepting paths of the original machine, since
+$2^{O(|x|)}=m^{O(1)}$. Under the inclusion we could then test positivity deterministically
+in time $2^{O(|x|)}$.
+
+\smallskip\noindent\textit{Degree restrictions.} A natural way to count isomorphism classes
+is to accept one graph in each class. For instance, Pak~\cite[Conjecture 4.4]{pak-interpretation} asks
+whether counting unlabeled $k$-regular graphs belongs to $\#\mathrm P$ for each fixed $k$.
+Polynomial-time canonization for graphs of bounded degree~\cite[Theorem 4.2]{babai-luks} gives
+such a verifier. We guess the upper triangle of an adjacency matrix and accept if the graph
+is $k$-regular and already in canonical form.
+
+What changes when $k$ is part of the input? Booth~\cite{booth} proved that general graph
+isomorphism reduces in polynomial time to isomorphism of regular graphs. Since $k<n$ for a
+simple $k$-regular graph of positive order, a single algorithm computing canonical forms of
+regular graphs in time polynomial in $n+k$ would put general graph isomorphism in $\mathrm
+P$ by comparison of those forms.
+
+The arithmetic of Burnside's sum gives us a different way to count. It allows the input to
+specify an entire set of permitted degrees, with no restriction on the gaps between them.
+
+\Needspace{4.2\baselineskip}
+\begin{theorem}\label{stmt:1.3}
+Let $S\subseteq\{0,\ldots,n-1\}$, and let $R(n,S)$ be the number of isomorphism classes of
+simple graphs on $n$ vertices in which every vertex has degree in $S$. Given the $n$-bit
+indicator vector of $S$, the function returning $R(n,S)$ belongs to $\#\mathrm P$.
+\end{theorem}
+
+The length of the vector specifies $n$, and bit $d$ specifies whether degree $d$ is allowed.
+Different vertices may have different degrees in this common set. Taking $S=\{k\}$ or
+$S=\{0,\ldots,k\}$, in each case intersected with the possible degrees, gives the following
+consequence.
+
+\Needspace{4.2\baselineskip}
+\begin{corollary}\label{stmt:1.4}
+Given $n$ and $k$ in unary, counting unlabeled $k$-regular graphs on $n$ vertices and
+counting unlabeled graphs on $n$ vertices of maximum degree at most $k$ both belong to
+$\#\mathrm P$.
+\end{corollary}
+
+Encoding $n$ and $k$ as a single unary input by the polynomial pairing of
+\S{}\ref{sec:1.2} puts both counts in $\#\mathrm P_1$.
+In the canonization bound the exponent depends on the degree. For each count in
+Corollary~\ref{stmt:1.4} a single verifier runs in time polynomial in $n+k$ with an exponent
+independent of $k$. We use canonization only when every allowed degree lies within a
+constant of either $0$ or $n-1$. Theorem~\ref{stmt:1.3} needs only the existence of this absolute cutoff. In \S{}\ref{sec:12.3} we give an integer
+test that chooses the verifier without knowing the cutoff.
+
+Ikenmeyer and Pak~\cite[\S{}\S{}I.B, II.B]{ikenmeyer-pak} ask when a nonnegative difference of two
+$\#\mathrm P$ functions itself belongs to $\#\mathrm P$. Consider the first difference
+$u_n-u_{n-1}$. For $n\ge1$, adjoining one isolated vertex gives a bijection from the
+isomorphism classes of graphs on $n-1$ vertices to those on $n$ vertices with at least one
+isolated vertex. The inverse deletes any one of the isolated vertices. Since the witnesses
+in Theorem~\ref{stmt:1.1} need not encode individual graphs, the bijection alone gives no
+rule for discarding $u_{n-1}$ of them. Theorem~\ref{stmt:1.3} lets us count the difference
+directly.
+
+\Needspace{4.2\baselineskip}
+\begin{corollary}\label{stmt:1.5}
+Let $a_n$ count unlabeled graphs on $n$ vertices without isolated vertices. Then
+\mbox{$a_n=u_n-u_{n-1}$} for $n\ge1$, and the function $1^n\mapsto a_n$ is $\#\mathrm P_1$-complete
+under polynomial-time nonadaptive reductions.
+\end{corollary}
+
+\begin{proof}
+For membership, on input $1^n$ we form the indicator vector of the positive degrees and
+apply Theorem~\ref{stmt:1.3}. For hardness, summing the first differences with $a_0=u_0=1$
+gives
+\[
+ u_n=\sum_{j=0}^n a_j .
+\]
+Replacing each query for $u_n$ in Theorem~\ref{stmt:1.1} by the $n+1$ queries for
+$a_0,\ldots,a_n$ preserves both polynomial time and nonadaptivity.
+\end{proof}
+
+\smallskip\noindent\textit{Related work.} The restriction to a single integer as input also
+arises in finite model counting. Beame, Van den Broeck, Gribkoff, and Suciu~\cite[Theorem
+3.1]{beame-et-al} constructed a fixed first-order sentence with three variables for which counting
+labeled models of a given size is $\#\mathrm P_1$-complete. Ku\v{z}elka~\cite[Theorems
+4--5]{kuzelka} obtained further examples with unary function symbols. In each construction the
+sentence specifies the rules of a computation, whereas in Theorem~\ref{stmt:1.1} every
+simple graph is allowed and a query specifies only the number of vertices.
+
+The pair count in Corollary~\ref{stmt:1.2} is a special case of Ku\v{z}elka's
+automorphism-marking identity~\cite[Theorem 2]{kuzelka}. The difficulty for Pak's question is
+to account for the division by $n!$ at the level of witnesses. In
+\S{}\S{}\ref{sec:8}--\ref{sec:10} we construct a verifier with exactly $u_n$ accepting paths
+by tracking carries in Burnside's sum.
+
+We turn signed carries into witnesses by \emph{effective subtraction}. As Pak and
+Robichaux~\cite[\S{}9.4]{pak-robichaux} observe, if $g$ counts the accepted $b$-bit words,
+then $2^b-g$ counts the rejected ones. Pak and Slonim~\cite[\S{}\S{}3.1, 7.1]{pak-slonim}
+combine this idea with rounding to give a combinatorial interpretation of almost all
+Kronecker coefficients.
+
+\looseness=-1
+The same question can be phrased in terms of orbits. On subsets of $[n]$ the symmetric group
+$S_n$ has $n+1$ orbits, one for each cardinality, whereas on subsets of $\binom{[n]}2$ it
+has $u_n$ orbits, one for each isomorphism class of graphs. In both examples $n$ determines
+the entire action. When the input can specify group generators by Boolean circuits, Pak and
+Zhang~\cite[Theorem 7.5, Remark 7.6]{pak-zhang} exhibit an orbit count whose membership in
+$\#\mathrm P$ would imply $\mathrm{NP}=\mathrm{coNP}$.
+
+\looseness=-1
+A natural witness for a graph orbit would be a distinguished representative.
+Pak~\cite[\S{}4.5]{pak-interpretation} considers selecting one by symmetry breaking. In discussing Wilf's
+conjecture he also cites progress on graph isomorphism as a reason to suspect that a
+polynomial-time formula might exist~\cite[\S{}1.2]{pak-icm}.
+
+\looseness=-1
+Of the two choices discussed by Pak and Zhang~\cite[\S{}2.3, Theorem 7.1]{pak-zhang}, the
+lexicographically least edge indicator has a simple test in $\mathrm{coNP}$, since a
+relabeling producing a smaller string certifies failure. Alternatively, a graph can be
+compared with a canonical form computable in quasipolynomial time. Neither bound gives a
+polynomial-time verifier.
+
+In both halves of Theorem~\ref{stmt:1.1} the main argument bypasses graph isomorphism
+testing. The arithmetic of cycle lengths suffices to encode computations, and the witnesses
+for membership need only agree in \emph{number} with the graph orbits. At order three, for
+example, two different cycle types supply fractions of a single witness (\S{}\ref{sec:1.3}).
+
+\Needspace{4\baselineskip}
+\subsection{Two uses of the identity permutation}
+\label{sec:1.1}
+
+Counting the pairs in Corollary~\ref{stmt:1.2} by fixing the permutation first gives
+Burnside's formula. The identity fixes every graph, whereas a transposition of $a,b$ fixes
+precisely those graphs in which $a$ and $b$ have the same neighbors outside $\{a,b\}$. Each
+of the other $n-2$ vertices therefore costs one independent edge choice. Writing $I_n$ for
+the identity contribution, we obtain
+\[
+ I_n=\frac{2^{\binom n2}}{n!},\qquad
+ u_n=I_n\left(1+\binom n2 2^{-(n-2)}+\cdots\right).
+\]
+Each extra vertex halves the relative contribution of a given transposition, even as it
+multiplies $I_n$ by $2^n/(n+1)$. We use this separation to recover the smaller contributions
+in blocks of binary digits. In the other direction, the size of $I_n$ gives us enough
+witnesses to absorb cancellation in the membership proof.
+
+\Needspace{4\baselineskip}
+\subsection{Recovering information from graph counts}
+\label{sec:1.2}
+
+Two distinct cycles of lengths $a,b$ give $\gcd(a,b)$ orbits on the edges joining them. If
+we assign distinct primes $p_1,\ldots,p_d$ to the elements of $[d]$ and represent a subset
+$A$ by $p_A=\prod_{i\in A}p_i$, then
+\[
+ \gcd(p_A,p_B)=p_{A\cap B}.
+\]
+Thus cycles of lengths $p_1p_2$ and $p_2p_3$ give $p_2$ orbits, while lengths $p_1p_2$ and
+$p_3p_4$ give just one. The exponent in a count of fixed graphs can therefore record whether
+two edges meet.
+
+We record successive machine configurations in the rows of a square array, giving each row
+and each column a point. The points come with no order. To force an order on both axes, we
+mark the diagonal and compare signs locally (Figure~\ref{fig:6.1}). A row and a column
+specify a tile, and a triple of points can compare two neighboring tiles
+(Figure~\ref{fig:6.2}). We represent the points, pairs, and triples by products of primes.
+
+How can we single out the desired cycles by varying only the number of vertices? Adding a
+fixed vertex gives one independent choice per old cycle, since its edges to that cycle must
+be all present or all absent. Varying the order of the graph then separates contributions by
+the number of cycles. Once we can bound this number, we repeat the argument with a long
+cycle whose length tests many divisibilities at once.
+
+\Needspace{34\baselineskip}
+Write $F(N,C)$ for the part of Burnside's sum from permutations of $N$ vertices with at most
+$C$ cycles, and $\mathcal T(d,\eta)$ for the number of labelings on a ground set of size $d$
+with prescribed incidence statistics $\eta$ (\S{}\ref{sec:5}). To query either table in
+unary we encode a tuple by a single integer. Iterating the pairing
+$(a,b)\mapsto\binom{a+b+1}{2}+b$ has polynomial growth for each fixed tuple length. For $F$
+the reply is the integer $N!F(N,C)$, from which we recover the rational value by division.
+
+We plan the queries from left to right in~\eqref{eq:1.1} and decode the replies in
+reverse order. Figure~\ref{fig:1.1} shows the data at each stage.
+\begin{equation}\label{eq:1.1}
+ f\ \le_{\mathrm{tt}}^p\ \mathcal T\ \le_{\mathrm{tt}}^p\ F\
+ \le_{\mathrm{tt}}^p\ u .
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  x=1pt,y=1pt,inner sep=0pt,outer sep=0pt,
+  line cap=round,line join=round,
+  font=\fontsize{10.95pt}{12.5pt}\selectfont,
+  heading/.style={font=\fontsize{10.95pt}{12.5pt}\selectfont\scshape},
+  operation/.style={text=black!86,font=\fontsize{9.75pt}{11.3pt}\selectfont\itshape},
+  reference/.style={text=black!72,font=\fontsize{9.75pt}{11.3pt}\selectfont},
+  flow/.style={draw=black!87,line width=.62pt,
+    -{Stealth[length=4.5pt,width=3.6pt]}}
+]
+  % Read the left column down, the right column up. Section numbers
+  % refer to the two operations on their row. F denotes the value
+  % after division by N!, as in the query convention of section 1.2.
+  \def\lane{143}
+  \node[heading,anchor=base] at (-\lane,20) {Encoding the queries};
+  \node[heading,anchor=base] at ( \lane,20) {Decoding the replies};
+  \foreach \x in {-\lane,\lane}
+    \draw[black!45,line width=.4pt] (\x-71,13) -- (\x+71,13);
+
+  \node[anchor=base] at (-\lane,-3) {$1^\ell$};
+  \node[anchor=base] at ( \lane,-3) {$f(1^\ell)$};
+  \node[anchor=base] at (-\lane,-49) {$(2m,\eta),\quad\eta\in E_\ell$};
+  \node[anchor=base] at ( \lane,-49) {$\mathcal T(2m,\eta)$};
+  \node[anchor=base] at (-\lane,-95) {Cycle class sizes and totals};
+  \node[anchor=base] at ( \lane,-95) {Masses indexed by gcd sums};
+  \node at (-\lane,-138) {$(N,C)$};
+  \node at ( \lane,-138) {$F(N,C)$};
+  \node[anchor=base] at (-\lane,-187) {$n,n+1,\ldots,n'$};
+  \node[anchor=base] at ( \lane,-187) {$u_n,u_{n+1},\ldots,u_{n'}$};
+
+  % Long cycles and fixed points are the two applications of Lemma 2.1.
+  \foreach \y/\secno/\encodingstep/\decodingstep in {
+    -23/6/{Apply the tile tests}/{Sum and divide by $(2m)!$},
+    -69/5/{Form prime products}/{Read incidences from gcds},
+    -115/4/{Pad with long cycles}/{Interpolate, then read digits},
+    -161/3/{Pad with fixed points}/{Interpolate by defect}}{
+    \draw[flow] (-\lane,\y+13) -- (-\lane,\y-13);
+    \draw[flow] ( \lane,\y-13) -- ( \lane,\y+13);
+    \node[operation,anchor=base west] at (-\lane+7,\y-2.5) {\encodingstep};
+    \node[operation,anchor=base east] at ( \lane-7,\y-2.5) {\decodingstep};
+    \node[reference,anchor=base] at (0,\y-2.5) {\S\,\secno};
+  }
+  \draw[flow] (-94,-184) -- (94,-184)
+    node[midway,fill=white,inner xsep=5pt,operation] {Query $u$ in one batch};
+\end{tikzpicture}
+\caption{Starting at $1^\ell$, we follow the left column down to a single batch of queries.
+Sections~\ref{sec:3}--\ref{sec:6} follow the replies up the right column to $f(1^\ell)$.
+Here $m$ is the side of the grid and $E_\ell$ lists the incidence data allowed by the
+tile tests.}
+\label{fig:1.1}
+\end{figure}
+
+The reductions from $\mathcal T$ to $F$ and from $F$ to $u$ both use Lemma~\ref{stmt:2.1}.
+Padding with fixed points recovers the cycle bound (Proposition~\ref{stmt:3.1}), while padding with cycles of one
+composite length reveals the pairwise gcd sums of whole classes of cycles
+(Lemma~\ref{stmt:4.2}). These sums yield the incidence table (Lemma~\ref{stmt:5.1}). In
+Theorem~\ref{stmt:6.1} a triple checks both the order of the cells and the transition
+between their tiles. Section~\ref{sec:7} assembles the reduction, and
+Appendix~\ref{sec:A} applies it to two weighted counts of derangements.
+
+\smallskip\noindent\textit{Query sizes.} Grouping Burnside's sum by cycle type
+(\S{}\ref{sec:2}) gives one term per partition of $n$, so we can compute $u_n$ in time
+$2^{O(\sqrt n)}$. If $N_{\max}$ is the largest order queried on $1^\ell$, evaluating the
+batch takes $\operatorname{poly}(\ell)\,2^{O(\sqrt{N_{\max}})}$ time. Thus
+$N_{\max}=O(\log^2\ell)$ would put the source function in $\mathrm{FP}$. Unless $\#\mathrm
+P_1\subseteq\mathrm{FP}$, we can choose a source function for which $N_{\max}/\log^2\ell$ is
+unbounded in every reduction to $u$. Our bound in \S{}\ref{sec:7} is $N_{\max}\le\ell^{O(\xi
+r^2)}$, where $m=O(\ell^\xi)$ bounds the side of the computation grid and $r$ counts the
+cycle classes. We return to the gap in \S{}\ref{sec:13}.
+
+\Needspace{34\baselineskip}
+\subsection{Absorbing cancellation in a witness count}
+\label{sec:1.3}
+
+At $n=3$, the identity, transposition, and three-cycle types give
+\[
+ u_3=\frac86+\frac42+\frac23=4.
+\]
+Taking integer parts gives us three witnesses, with the fractions $1/3$ and $2/3$ together
+supplying the fourth.
+
+For any given cycle type a verifier can compute the integer part in polynomial time. To
+count the remaining witnesses we must combine all the fractional parts into an integer
+$C_n$. Since each fraction is less than one, $C_n$ is smaller than the number of partitions
+of $n$, which is $2^{O(\sqrt n)}$. By comparison, the identity alone supplies $\lfloor
+I_n\rfloor=2^{n^2/2-o(n^2)}$ witnesses.
+
+This disparity gives us room to write $C_n$ as a signed sum with far more terms than its
+value. Suppose each $b$-bit word specifies a sign $-1$, $0$, or $1$ that we can check in
+polynomial time, and the signs sum to $C_n$. Provided $2^b\le\lfloor I_n\rfloor$, we can
+reserve one of the identity's witnesses for each word. Replacing that witness by zero, one,
+or two witnesses according to the sign changes the total by exactly $C_n$, although the
+verifier sees only one word at a time.
+
+How can we find the signs without adding up all the fractions? Think of adding a long list
+of integers modulo $n!$. At each addition we can tell from the two remainders whether there
+is a carry. The sum of the carries recovers the missing integer. The difficulty here is that
+even the intermediate sums may be expensive to compute. We therefore allow a term to split
+into several pieces before adding them back in a different order. A split can give a
+negative carry, which accounts for the signs.
+
+To choose the order of addition, we look at a simpler action of the same group. A
+permutation fixes a vertex coloring precisely when each cycle is monochromatic, so we can
+treat the cycles independently. For graphs, even a single edge can tie two cycles together.
+In \S{}\S{}\ref{sec:9}--\ref{sec:10} we build a determinant one cycle at a time. Averaging
+its rows independently gives a sum over colorings in which the cycles separate. We can track
+the carries through this change of summation order using only $O(n\log n)$ bits per signed
+copy.
+
+A degree restriction complicates both ends of this argument. We have to test the degrees
+of the fixed graphs, and we lose the simple formula for the identity term, since counting
+all admissible graphs is itself an enumeration problem. We will group fixed graphs into
+families within which we can count the admissible graphs efficiently. We must then locate
+enough positions in these families to absorb the carries.
+
+In \S{}\ref{sec:11} we mark neighbors at vertices of low degree and nonneighbors at vertices
+of high degree. These marks let us describe each signed copy of a carry in a fixed fraction
+of the space that \S{}\ref{sec:12} makes available from a single nearly regular degree
+sequence. Readers interested in Theorem~\ref{stmt:1.1} can go from~\eqref{eq:2.1} directly
+to \S{}\ref{sec:8} and finish at \S{}\ref{sec:10}.
+
+\smallskip\noindent\textit{Conventions.} All logarithms are binary. Appendix~\ref{sec:C}
+collects the notation.
+
+\medskip
+\noindent\textbf{Use of artificial intelligence.}
+The author developed this work with the help of ChatGPT, Claude, and Gemini. These tools
+assisted with mathematical exploration, computation, verification, drafting, and editing.
+
+\clearpage
+\part{Hardness}
+
+\section{What an added cycle measures}
+\label{sec:2}
+
+For a partition $\lambda=(x_1,\ldots,x_c)$ let $|\lambda|$ be its sum, $\ell(\lambda)$ its
+number of parts, and $b_j(\lambda)$ the multiplicity of $j$. Put
+\[
+ \begin{aligned}
+ z_\lambda&=\prod_{j\ge1}j^{b_j(\lambda)}b_j(\lambda)!,&
+ G(\lambda)&=\sum_{i<j}\gcd(x_i,x_j),\\
+ H(\lambda)&=\sum_i\lfloor x_i/2\rfloor,&
+ e(\lambda)&=G(\lambda)+H(\lambda).
+ \end{aligned}
+\]
+The factor $z_\lambda$ accounts for the ways of writing the same permutation in cycle
+notation. For each length $j$ we may rotate the entries of its cycles and permute those
+cycles among themselves, giving the factor $j^{b_j(\lambda)}b_j(\lambda)!$. Thus
+$|\lambda|!/z_\lambda$ permutations have type $\lambda$. For a permutation $\pi$ of this
+type we write $e(\pi)=e(\lambda)$, and similarly for $G,H$.
+
+To interpret $G$ and $H$, consider the action of $\pi$ on unordered pairs of vertices.
+Between distinct cycles of lengths $a,b$, each orbit has length $\operatorname{lcm}(a,b)$,
+so the $ab$ pairs give $\gcd(a,b)$ orbits. Within a cycle of length $a$, the orbits
+correspond to the $\lfloor a/2\rfloor$ possible cyclic distances. Since we can choose
+independently whether to include the edges in each of these $e(\pi)$ orbits, a permutation
+of type $\lambda$ fixes $F_\lambda=2^{e(\lambda)}$ graphs. Burnside's formula now gives
+\begin{equation}\label{eq:2.1}
+ N!u_N=\sum_{\pi\in S_N}2^{e(\pi)}.
+\end{equation}
+Gessel and Li~\cite[preprint, p. 4]{gessel-li} give the same formula for the number of fixed
+graphs in their account of the graph cycle index.
+
+To see what a new cycle of length $M$ tells us about $\lambda$, separate its internal orbits
+from those joining it to the old cycles. There are $\lfloor M/2\rfloor$ orbits of the first
+kind and
+\begin{equation}\label{eq:2.2}
+ g_M(\lambda)=\sum_{x\in\lambda}\gcd(M,x)
+\end{equation}
+of the second, counting parts with multiplicity. If we add $t$ such cycles at once, they
+contribute $E_M(t)=M\binom t2+t\lfloor M/2\rfloor$ orbits on their own vertices. The fixed
+graph count therefore acquires a factor of $2^{E_M(t)+t g_M(\lambda)}$, so each unit of
+$g_M$ shifts the contribution by $t$ binary places.
+
+We cannot read off $g_M$ immediately, since the graph count at the larger order includes
+permutations with fewer than $t$ copies of $M$. To compare all the contributions we allow
+$C$ slots for cycles and consider the restricted sum
+\begin{equation}\label{eq:2.3}
+ F(N,C)=\sum_{\substack{\lambda\vdash N\\\ell(\lambda)\le C}}
+ \frac{F_\lambda}{z_\lambda},\qquad F(N,N)=u_N .
+\end{equation}
+We fill the unused slots with zeros, which contribute neither edge orbits nor factors to
+$z_\lambda$. Since the slots are unordered, each type has a unique completion. To include
+empty slots in sums, write $\kappa(x,y)=\gcd(x,y)$ for positive arguments and
+$\kappa(x,y)=0$ if either is zero.
+
+\Needspace{4\baselineskip}
+\subsection{Padding by equal cycles}
+\label{sec:2.1}
+
+We vary $C$ while keeping $\rho=N-MC$ fixed, so that one more slot makes room for one more
+cycle of length $M$. As a reference, consider the type $M^C$ on $MC$ vertices. Adding the
+new cycle to this type creates $MC$ cross orbits, whereas adding it to $\lambda$ creates
+$g_M(\lambda)$. We call the difference the \emph{loss},
+\[
+ \delta=MC-g_M(\lambda)=\sum_{x\in\lambda}\bigl(M-\kappa(x,M)\bigr),
+\]
+where the sum includes empty slots. For $M=1$ the loss simply counts those slots. For larger
+$M$ a nonempty slot also contributes whenever its length is not a multiple of $M$.
+
+\Needspace{4.2\baselineskip}
+\begin{lemma}[padding]\label{stmt:2.1}
+Let $M\ge1$, $\rho\le0$, and $J\ge\max(M,-\rho)$ be integers. The $2J+1$ consecutive samples
+\[
+ \begin{gathered}
+ F(MC+\rho,C),\qquad C_0\le C\le C_0+2J,\\
+ C_0=256(J+1)^2
+ \end{gathered}
+\]
+determine, for any $c\ge0$ with $N=Mc+\rho\ge0$, the sum of the terms of $F(N,c)$ with loss
+$\delta$, separately for each $0\le\delta\le J$. Recovery takes polynomial bit time in the
+unary parameters. In particular $J\ge Mc$ covers every loss at the target.
+\end{lemma}
+
+The samples can lie far above the target because the dependence on $C$ has a simple form.
+After division by the reference contribution, all types with the same loss share a factor
+$2^{-\delta C}$. The remaining factor is a polynomial of degree at most $2\delta$, which we
+can recover by interpolation.
+
+To see this, remove every copy of $M$ from a type with $C$ slots. The remaining multiset
+$\nu$ of $k$ slots, including any zeros, satisfies $|\nu|=Mk+\rho$ and $\delta=Mk-g_M(\nu)$.
+Restoring the $C-k$ copies of $M$ gives
+\[
+ \begin{aligned}
+ e(\lambda)&=E_M(C-k)+(C-k)(Mk-\delta)+e(\nu),\\
+ z_\lambda&=M^{C-k}(C-k)!\,z_\nu .
+ \end{aligned}
+\]
+For fixed $k,\delta$ the possible residual multisets are independent of $C$. Denote the sum
+of $2^{e(\nu)}/z_\nu$ over them by $\omega_{k,\delta}$, and write $(X)_{\underline
+k}=X(X-1)\cdots(X-k+1)$ with $(X)_{\underline 0}=1$. Dividing~\eqref{eq:2.3} by the weight
+of $M^C$ at order $MC$ gives
+\begin{equation}\label{eq:2.4}
+ \begin{aligned}
+ S_C&=M^C C!\,2^{-E_M(C)}F(MC+\rho,C)\\
+    &=\sum_{\delta\ge0}2^{-\delta C}P_{\delta}(C),\\
+ P_{\delta}(X)&=\sum_{k\ge0}(X)_{\underline k}\,M^k2^{k\delta-E_M(k)}\omega_{k,\delta}.
+ \end{aligned}
+\end{equation}
+To bound the degree, observe that every residual slot $x\ne M$ satisfies
+\[
+ x+M-2\kappa(x,M)\ge\max(1,M/2).
+\]
+Indeed, if $\kappa(x,M)<M$, then $\kappa(x,M)$ is at most $M/2$ and at most $x$, even for an
+empty slot. Otherwise $x\ge2M$. Summing the left sides over the residual slots gives
+$\rho+2\delta\le2\delta$, whence
+\begin{equation}\label{eq:2.5}
+ k\le 2\delta,\qquad |\nu|\le Mk\le4\delta .
+\end{equation}
+Thus $P_{\delta}$ has degree at most $2\delta$. The falling factorial automatically removes
+all terms with $k>C$, so~\eqref{eq:2.4} holds at every admissible $C$.
+
+\Needspace{4\baselineskip}
+\subsection{The cost of residual slots}
+\label{sec:2.2}
+
+Although adjacent losses in~\eqref{eq:2.4} are separated by $C$ binary places, a coefficient
+might exceed the space allotted to it, or the smaller terms might together produce a carry.
+We need an estimate that handles both possibilities.
+
+Each of the $C-k$ copies of $M$ already loses $\delta$ cross orbits. When few copies remain,
+most of the loss must come from the residual slots. Their average size is at most $M$ even
+though each differs from $M$. Only Appendix~\ref{sec:A} needs the bound for $G(\lambda)$,
+the cross-orbit count.
+
+\Needspace{4.2\baselineskip}
+\begin{lemma}[residual loss]\label{stmt:2.2}
+For either $\Delta=E_M(C)-e(\lambda)$ or $\Delta=M\binom C2-G(\lambda)$,
+\begin{equation}\label{eq:2.6}
+ \Delta+k/2\ge (C-k)\delta+k^2/4.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write the residual sizes as $x_1,\ldots,x_k$ and put $B=\sum_i(M-x_i)_+$. Since their total
+is at most $Mk$, the deficit $B$ covers the excess above $M$, giving $2B\ge\sum_i|x_i-M|\ge
+k$.
+
+Row $i$ of the matrix $(\kappa(x_i,x_j))_{i,j}$ sums to at most $k\min(x_i,M)$. Indeed each
+entry is at most $x_i$, and the sum is also at most $\sum_j x_j\le kM$. Deleting the
+diagonal gives the analogous bound $(k-1)\min(x_i,M)$, since for $x_i\ge M$ the other sizes
+sum to at most $kM-x_i\le(k-1)M$.
+
+The off-diagonal entries count each cross orbit twice. The diagonal counts the internal
+orbits twice with one extra unit for each odd part. Summing the row bounds with and without
+the diagonal therefore gives
+\[
+ 2e(\nu)\le k(Mk-B),\qquad 2G(\nu)\le(k-1)(Mk-B).
+\]
+Since $2E_M(k)\ge Mk^2-k$ and $B\ge k/2$, the residual slots alone lose at least $k^2/4-k/2$
+orbits. For cross orbits alone, comparison with $M\binom k2$ gives a loss of at least
+$k(k-1)/4$ for $k\ge1$, and zero for $k=0$. Adding the loss $(C-k)\delta$ against the
+restored copies proves~\eqref{eq:2.6} in both cases.
+\end{proof}
+
+\Needspace{4\baselineskip}
+\subsection{Reading the digits}
+\label{sec:2.3}
+
+\begin{proof}[Proof of Lemma~\ref{stmt:2.1}]
+We first make the proposed digits integral. A single factor $R=(4J)!\,2^{8J^2}$ clears the
+denominators for every $\delta\le J$, since $z_\nu$ divides $|\nu|!$ and~\eqref{eq:2.5}
+gives both $|\nu|\le4J$ and $E_M(k)\le (Mk)^2/2\le8J^2$. In particular $RP_{\delta}(C)$ is a
+nonnegative integer.
+
+We claim that these integers are precisely the base-$2^C$ digits in
+\begin{equation}\label{eq:2.7}
+ \left\lfloor 2^{JC}R S_C\right\rfloor
+ =\sum_{\delta=0}^J(2^C)^{J-\delta}R P_{\delta}(C).
+\end{equation}
+Put $A=J+1$ and $h=\log(2MC)$. We need each proposed digit to be less than $2^C$ and the
+omitted tail in $2^{JC}R S_C$ to be less than one. Multiplying that tail by $2^C$ moves its
+first term to the units place, so the same bound will do for each digit and for the shifted
+tail.
+
+In either calculation we multiply the contribution of a residual type in $S_C$ by $R2^{Cj}$,
+with $j=\delta$ for a digit and $j=A$ for the shifted tail. In particular
+$j\le\min(\delta,A)$. By~\eqref{eq:2.6} and $(C)_{\underline k}\le C^k$, the resulting
+contribution is at most
+\[
+ \begin{aligned}
+ &\frac{R}{z_\nu}(MC)^k 2^{Cj-(C-k)\delta-k^2/4+k/2}\\
+ &\qquad\le \frac{R}{z_\nu}2^{k(h+A)-k^2/4}
+ \le \frac{R}{z_\nu}2^{(h+A)^2}.
+ \end{aligned}
+\]
+Here $Cj-(C-k)\delta\le kj$, and the last step completes the square. For fixed $k$, every
+residual type $\nu$ has size $Mk+\rho$ and determines its own loss $\delta$. By the
+permutation class formula, the sum of $1/z_\nu$ is therefore at most one even when we
+include all $\delta\ge A$ in the shifted tail. Summing over $0\le k\le C$ bounds each digit
+and the shifted tail by $R(C+1)2^{(h+A)^2}$.
+
+At the sample points $256A^2\le C\le257A^2$ and $M\le J$, so $\log(C+1)\le h\le10+3\log
+A\le7A$ for $A\ge2$. Since $\log R\le16J^2$, the logarithm of our bound is at most
+\[
+ 16J^2+7A+64A^2<C.
+\]
+Thus every digit fits and the unshifted tail is less than one, proving~\eqref{eq:2.7}.
+
+Dividing the digits in~\eqref{eq:2.7} by $R$ gives $2J+1$ values of each $P_{\delta}$. As
+the degree is at most $2J$, we can interpolate at $c$ and recover from~\eqref{eq:2.4} the
+required mass
+\[
+ \frac{2^{E_M(c)-\delta c}}{M^c c!}\,P_{\delta}(c).
+\]
+\Needspace{4\baselineskip}
+The samples of $F$ have denominators dividing $(MC+\rho)!$ and values at most
+$2^{\binom{MC+\rho}2}$. All factorial arguments and exponents have polynomial magnitude, and
+each Lagrange basis polynomial uses at~most $2J$ linear factors and differences of sample
+indices. Thus exact interpolation and evaluation take polynomial bit time.
+\end{proof}
+
+\Needspace{14\baselineskip}
+\Needspace{6\baselineskip}
+\section{Recovering the number of cycles}
+\label{sec:3}
+
+We first apply Lemma~\ref{stmt:2.1} with $M=1$ and $\rho=0$. The samples are then ordinary
+graph counts. With one slot per vertex and $g_1(\lambda)=\ell(\lambda)$, the loss is the
+familiar \emph{defect} of a permutation, the number of vertices minus the number of cycles.
+
+\Needspace{4.2\baselineskip}
+\begin{proposition}\label{stmt:3.1}
+For $J\ge1$, the $2J+1$ graph counts starting at order $256(J+1)^2$ determine all $F(N,c)$
+with $0\le c\le N\le J$ in polynomial bit time in $J$.
+\end{proposition}
+
+\begin{proof}
+Here $S_N=u_N/I_N$. To keep just the types with at most $c$ cycles, we sum the contributions
+in Lemma~\ref{stmt:2.1} over defects at least $N-c$. This gives
+\begin{equation}\label{eq:3.1}
+ F(N,c)=I_N\sum_{\delta=N-c}^{N}2^{-\delta N}P_{\delta}(N).
+\end{equation}
+The interpolated polynomials serve every target $N\le J$.
+\end{proof}
+
+\filbreak
+\smallskip\noindent\textit{Why interpolate?} At defect one only a transposition is possible,
+giving the term $4\binom C2\,2^{-C}$ in~\eqref{eq:2.4} that we saw in \S{}\ref{sec:1.1}. At
+defect two we must allow for both a three-cycle and a pair of disjoint transpositions. On
+three chosen vertices there are two three-cycles, each fixing two graphs, while on four
+chosen vertices there are three pairs of disjoint transpositions, each fixing sixteen
+graphs. Substituting in~\eqref{eq:2.4} gives
+\[
+ P_2(X)=32\binom X3+192\binom X4 .
+\]
+Both contributions enter a single digit. By varying the order we can separate the two
+binomial terms and evaluate their sum even at an order where the digits overlap. For
+instance, the five samples in Lemma~\ref{stmt:2.1} with $J=2$ determine $P_2(3)$
+(Figure~\ref{fig:3.1}). At that order the term for two transpositions vanishes, leaving the
+three-cycle contribution from \S{}\ref{sec:1.3}.
+
+\begin{figure}[H]
+\centering
+\scalebox{1.12}{%
+\begin{tikzpicture}[paper]
+  \node[reading,anchor=west] at (1,125) {Normalize and take the floor};
+  \node at (127,125) {$u_C$};
+  \draw[arrow] (138,125)--(152,125);
+  \node[anchor=west] at (156,125) {$\lfloor 2^{2C}R\,u_C/I_C\rfloor$};
+  \foreach \d/\x in {0/65,1/125,2/185}
+    \node at (\x,105) {$\delta=\d$};
+  \foreach \i in {0,...,4} {
+    \begin{scope}[shift={(0,{90-16*\i})}]
+      \node at (10,0) {$u_{C_{\i}}$};
+      \draw[arrow] (22,0)--(32,0);
+      \fill[plum!8] (155,-7) rectangle (215,7);
+      \draw[draw=muted!85,line width=.42pt] (35,-7) rectangle (215,7)
+        (95,-7)--(95,7) (155,-7)--(155,7);
+      \node at (65,0) {$R$};
+      \node at (125,0) {$RP_1(C_{\i})$};
+      \node[text=plum] at (185,0) {$RP_2(C_{\i})$};
+    \end{scope}
+  }
+  \draw[edge,draw=plum] (185,16.5)--(185,0.5);
+  \node[reading,text=plum,anchor=east] at (176,9.3) {Divide by $R$ and interpolate};
+  \node at (185,-9) {$P_2(3)=32$};
+  \node at (54,-9) {$\displaystyle I_3\,2^{-6}\cdot32=\frac23$};
+  \draw[arrow] (153,-9)--(97,-9);
+\end{tikzpicture}%
+}
+\caption{At each order $C_i=2304+i$,~\eqref{eq:2.7} separates the three defects into
+base-$2^{C_i}$ digits. Reading down the last column gives the five values needed to
+\mbox{interpolate~$P_2$}.}
+\label{fig:3.1}
+\end{figure}
+
+\Needspace{6\baselineskip}
+\section{Separating classes of cycles}
+\label{sec:4}
+
+With a bound on the number of cycles available, we can use padding again to force the cycles
+into prescribed classes. The aim is to recover the gcd sum for every pair of classes from
+the single exponent that counts all edge orbits.
+
+Fix $r\ge1$ and let $\mu_i$ be a partition of $s_i$ into $k_i$ parts of size at least two.
+We distinguish the $r$ classes even when their sizes and totals agree. Write
+\[
+ G_{ii}=G(\mu_i),\qquad
+ G_{ij}=\sum_{x\in\mu_i,\ y\in\mu_j}\gcd(x,y)\quad(i<j).
+\]
+We index the cells of a table by the class sizes $k=(k_i)$, the totals $s=(s_i)$, and the
+upper triangle $(G_{ij})_{i\le j}$. The mass of a cell is
+\begin{equation}\label{eq:4.1}
+ \sum_{(\mu_1,\ldots,\mu_r)\ \text{in the cell}}
+ \ \prod_{i=1}^r\frac{1}{z_{\mu_i}}.
+\end{equation}
+Within a union of classes, the gcd sum is the sum of the corresponding upper triangular
+entries, each taken once.
+
+\Needspace{4\baselineskip}
+\subsection{Two primes for an upper triangle}
+\label{sec:4.1}
+
+The gcd of two numbers takes the smaller exponent of each prime. To make it record
+\emph{both} class indices, we use two primes whose exponents vary in opposite directions.
+The increasing exponent records the earlier index and the decreasing one the later index.
+
+Put $B=\max(2,s_1,\ldots,s_r)$ and $L=4rB^2$. Take $p$ and then $q$ to be the least primes
+satisfying the respective bounds
+\begin{equation}\label{eq:4.2}
+ p>L^2,\qquad q>p^{r+1},\qquad M=L(pq)^r,\qquad w_i=Lp^{i-1}q^{r-i}.
+\end{equation}
+We multiply each part of class $i$ by its marker $w_i$. For any two classes with $i\le j$,
+the common multiplier is $\gcd(w_i,w_j)=Lp^{i-1}q^{r-j}$.
+
+For instance, with three classes the common multipliers divided by $L$ form the array
+\[
+ \begin{pmatrix}
+ q^2&q&1\\
+ &pq&p\\
+ &&p^2
+ \end{pmatrix}.
+\]
+Its diagonal gives the markers divided by $L$. The power of $q$ identifies a column and the
+power of $p$ a row within it.
+
+\Needspace{4.2\baselineskip}
+\begin{lemma}[reading in two bases]\label{stmt:4.1}
+The integer $\sum_{a,b=0}^r c_{ab}p^a q^b$ determines every integer coefficient $0\le c_{ab}<p$.
+\end{lemma}
+
+\begin{proof}
+For each $b$ the sum $\sum_{a=0}^r c_{ab}p^a$ is less than $p^{r+1}<q$, so it is the digit
+in position $b$ in base $q$. Its digits in base $p$ are the coefficients $c_{ab}$.
+\end{proof}
+
+\smallskip\noindent\textit{Finding primes.} For use here and in \S{}\ref{sec:5}, we recall
+an elementary lower bound on the number $\pi(Y)$ of primes up to $Y$. For even $Y$, each
+power of a prime $p'\le Y$ contributes at most one to the exponent of $p'$ in the central
+binomial coefficient. The entire contribution of $p'$ is therefore at most $Y$, giving
+\[
+ 2^Y/(Y+1)\le\binom Y{Y/2}\le Y^{\pi(Y)}.
+\]
+Taking logarithms gives $\pi(Y)=\Omega(Y/\log Y)$. Thus $\pi(2x^2)>x$ for all sufficiently
+large $x$, so the first prime above $x$ is at most $2x^2$ in this range. Sieving to
+successively doubled limits finds it in polynomial time in $x$. In~\eqref{eq:4.2} we obtain
+$p=O(L^4)$ and $q=O(p^{2r+2})$, hence $M=L^{O(r^2)}$, polynomial in $B$ for fixed $r$.
+
+\Needspace{4\baselineskip}
+\subsection{One length for all classes}
+\label{sec:4.2}
+
+\Needspace{4.2\baselineskip}
+\begin{lemma}\label{stmt:4.2}
+For fixed $r$ the entire table~\eqref{eq:4.1} is recoverable from $F$ by polynomial-time
+nonadaptive queries in the unary parameters.
+\end{lemma}
+
+\begin{proof}
+We first allow parts of size one, then remove them by inclusion and exclusion in
+\S{}\ref{sec:4.3}.
+
+A class with $k_i>s_i$ or $k_i=0<s_i$ gives mass zero. The empty tuple has mass one in the
+zero cell, so suppose $1\le K=\sum_i k_i\le rB$. For each intended part $1\le y\le B$, we
+have $\gcd(w_i y,M)=w_i$ since $M/w_i$ has only the prime factors $p$ and $q$, both larger
+than $B$. The total size of the scaled parts and their interaction with one new $M$-cycle
+are therefore
+\[
+ V=\sum_i w_i s_i,\qquad g_*=\sum_i w_i k_i .
+\]
+The markers decrease with $i$, so $V\le w_1rB<M$.
+
+\smallskip\noindent\textit{Forcing the classes.} We apply Lemma~\ref{stmt:2.1} with $c=K$,
+$\rho=V-MK$, and $J=MK$. The mass at loss $MK-g_*$ includes exactly the partitions $\lambda$
+of $V$ with at most $K$ parts satisfying
+\begin{equation}\label{eq:4.3}
+ \sum_{x\in\lambda}\gcd(M,x)=g_*=L\sum_i k_i p^{i-1}q^{r-i} .
+\end{equation}
+Each gcd on the left divides $M$, so it has the form $hp^a q^b$ with $h\mid L$ and $0\le
+a,b\le r$. On either side the coefficients of $p^a q^b$ sum to at most $KL\le rBL<p$, so
+Lemma~\ref{stmt:4.1} forces agreement at every position. The right side attains $KL$, which
+on the left requires all $K$ parts and $h=L$ for each. Thus exactly $k_i$ parts $x$ satisfy
+$\gcd(x,M)=w_i$.
+
+\smallskip\noindent\textit{Forcing the totals.} Write the parts of class $i$ as $w_i y$ and
+let $s'_i$ be the sum of their quotients $y$. We prove $s'_i=s_i$ in order, starting at
+$i=1$. Canceling earlier terms in $\sum_i w_i s'_i=V$ and using $w_j\le w_i$ for $j\ge i$
+gives
+\[
+ 0\le s'_i\le\frac{\sum_{j\ge i} w_j s_j}{w_i}\le rB<p .
+\]
+Dividing the remaining equality by $Lp^{i-1}$ and reducing modulo $p$ leaves
+$q^{r-i}s'_i\equiv q^{r-i}s_i\pmod p$. As $q$ is a unit modulo $p$ and both totals lie in
+$[0,p)$, we get $s'_i=s_i$. Thus each quotient is at most $B$, and scaling gives a bijection
+between the intended tuples and the types in~\eqref{eq:4.3}.
+
+\smallskip\noindent\textit{Reading the interactions.} For $i\le j$, canceling
+$\gcd(w_i,w_j)$ from the two markers leaves $q^{j-i}$ and $p^{j-i}$. Since these factors are
+coprime to each other and to the quotients, the unscaled gcd sums appear as coefficients in
+\begin{equation}\label{eq:4.4}
+ \frac{G(\lambda)}L=\sum_{i\le j}G_{ij}\,p^{i-1}q^{r-j}.
+\end{equation}
+In the three-class example the units digit in base $q$ is $G_{13}+pG_{23}+p^2G_{33}$. Since
+$\gcd(x,y)\le xy$ gives $G_{ij}\le B^2<p$, Lemma~\ref{stmt:4.1} recovers the whole upper
+triangle. For fixed $k,s$ each cell therefore has a distinct position~\eqref{eq:4.4}.
+
+\smallskip\noindent\textit{Reading the masses.} All scaled parts are even, so
+$H(\lambda)=V/2$. Since the gcd with $M$ identifies the class, parts from different classes
+cannot coincide. Hence $z_\lambda=\prod_i w_i^{k_i}z_{\mu_i}$. Multiplying the recovered
+mass by $2^{-V/2}\prod_i w_i^{k_i}s_i!$ removes the internal orbit contribution and clears
+the denominators. In base $2^L$ the digit at position~\eqref{eq:4.4} is
+\begin{equation}\label{eq:4.5}
+ \sum_{(\mu_i)\ \text{in the cell}}\ \prod_i\frac{s_i!}{z_{\mu_i}}
+ \le\prod_i s_i!\le2^{rB^2}<2^L.
+\end{equation}
+Each summand counts tuples of permutations of the specified types, so the digits are
+integers and~\eqref{eq:4.5} excludes carries. Dividing by $\prod_i s_i!$ recovers the mass
+for positive parts.
+
+\Needspace{4\baselineskip}
+\subsection{Removing parts of size one}
+\label{sec:4.3}
+
+To make the statistics insensitive to inserting or deleting ones, replace each unscaled gcd
+by $\gcd(x,y)-1$. Now any pair containing a one contributes zero. We obtain the resulting
+matrix $G^\circ$ by subtracting $\binom{k_i}2$ on the diagonal and $k_i k_j$ off it.
+
+Write $\mathcal M_b(k,s,G^\circ)$ for the mass with all parts at least $b$, taking
+impossible entries to be zero. We know $\mathcal M_1$ and seek $\mathcal M_2$. Since $h_i$
+ones in class $i$ contribute a factor $1/h_i!$ to the mass, inclusion and exclusion give
+\begin{equation}\label{eq:4.6}
+ \mathcal M_2(k,s,G^\circ)=\sum_{0\le h\le k}
+ \frac{(-1)^{\sum_i h_i}}{\prod_i h_i!}\,\mathcal M_1(k-h,s-h,G^\circ).
+\end{equation}
+Indeed, a tuple with $b_i$ ones in each class receives the multiplier
+$\prod_i\sum_{h_i=0}^{b_i}(-1)^{h_i}\binom{b_i}{h_i}$, which vanishes unless every $b_i$ is
+zero.
+
+Restoring the pair counts at the prescribed $k$ recovers~\eqref{eq:4.1}. For fixed $r$ there
+are polynomially many shifts and candidate matrices. All shifts can use the same $B$ and
+primes, so the sample orders are known in advance and~\eqref{eq:4.2} bounds all exponents
+and factorial arguments by polynomials.
+\end{proof}
+
+\Needspace{6\baselineskip}
+\section{Forcing the first three layers of a set}
+\label{sec:5}
+
+Since Lemma~\ref{stmt:4.2} allows only a fixed number of classes, we cannot assign one to
+each subset. Instead we give a class to each possible \emph{label}, which may occur
+arbitrarily often, and use extremal values of the gcd sums to force the underlying subsets.
+
+Fix three disjoint finite alphabets $\mathcal A_1,\mathcal A_2,\mathcal A_3$. For $j=1,2,3$
+we label each $j$-element subset of $[d]$ by a letter of $\mathcal A_j$. The data vector
+$\eta$ records the following statistics.
+
+\begin{enumerate}[leftmargin=2.1em,topsep=3pt,itemsep=1.5pt,parsep=0pt,label=(\arabic*)]
+\item The number of occurrences of each letter.
+\item For each pair of letters on consecutive layers, the number of containments of a set
+with the first letter in a set with the second.
+\item For every $U\subseteq\mathcal A_2$, the number $J_U$ of unordered pairs of distinct
+two-sets with both letters in $U$ that intersect.
+
+\end{enumerate}
+Let $\mathcal T(d,\eta)$ count labelings of the three layers of $[d]$ that realize all these
+statistics simultaneously. For fixed alphabets the number of coordinates is constant and
+each is at most $d^6$, giving a box of polynomial size.
+
+The construction will use a class consisting of all primes below a large cutoff, with every
+other part coprime to six. This explains the need to remove ones in \S{}\ref{sec:4.3}.
+Replacing $2,3$ by $1,4$ would preserve the class size, the sum, and every gcd sum, yet
+increase the reciprocal centralizer weight by a factor of $3/2$.
+
+\Needspace{4.2\baselineskip}
+\begin{lemma}\label{stmt:5.1}
+For $d\ge6$ and fixed alphabets, the entire table $\mathcal T(d,\cdot)$ is recoverable
+from~$F$~under~$\le_{\mathrm{tt}}^p$.
+\end{lemma}
+
+\begin{proof}
+The two primes in \S{}\ref{sec:4} distinguished classes by their exponents. Here each
+element of $[d]$ gets a prime of its own. To count incidences by rounding, we want
+intersections of the same size to contribute nearly equal amounts, so we choose $d$
+consecutive primes $p_1<\cdots<p_d$ with
+\[
+ P=p_1>1000d^8,\qquad p_d\le(1+\epsilon)P,\qquad
+ \epsilon=1/(1000d^8).
+\]
+By \S{}\ref{sec:4.1} there are $\Omega(Y/\log Y)$ primes between $\sqrt Y$ and $Y$ for large
+even $Y$. Split this interval into $O(\log Y)$ intervals of endpoint ratio at most two, then
+divide each into $\lceil1/\epsilon\rceil$ equal pieces. The resulting $O(d^8\log Y)$ pieces
+have endpoint ratio at most $1+\epsilon$. Taking $Y$ of order $d^{16}$ with a sufficiently
+large constant gives $\sqrt Y>1000d^8$ and more than $d$ primes per piece on average. We can
+therefore double the search limit until we find such a piece and take its first $d$ primes.
+
+\smallskip\noindent\textit{Rounding.} Suppose $U'$ is a sum of at most $d^6$ products of at
+most $s$ selected primes, where $1\le s\le4$ and an empty product is one. If $I$ counts
+products of exactly $s$ factors, then
+\begin{equation}\label{eq:5.1}
+ 0\le\frac{U'}{P^s}-I
+ \le d^6\left((1+\epsilon)^s-1+\frac{(1+\epsilon)^{s-1}}P\right)<1 .
+\end{equation}
+Integer division by $P^s$ therefore recovers $I$. We will use this observation first to
+force the sets and then to read their incidences.
+
+Let $\mathcal P_{<P}$ be the set of primes below $P$. For $A\subseteq[d]$ put
+$p_A=\prod_{i\in A}p_i$, and let $\mathcal L_j$ consist of the $\binom dj$ products $p_A$
+with $|A|=j$. Each letter gets one class in Lemma~\ref{stmt:4.2}. An extra class has the
+cardinality and sum of $\mathcal P_{<P}$.
+
+On layer $j$ the letter classes must have the combined cardinality and sum of $\mathcal
+L_j$. We call an allocation of these two totals among the letters on each of the three
+layers a \emph{split}. There are polynomially many splits because the number of classes is
+fixed and the totals have polynomial magnitude.
+
+For each split we compare the gcd sums within and between layers, treating $\mathcal P_{<P}$
+as a further layer. We compute the target sums directly from the intended sets and the
+actual sums by adding entries $G_{ij}$ in a cell of~\eqref{eq:4.1}. We retain the cell
+precisely when all sums agree. This condition forces the sets themselves.
+
+\smallskip\noindent\textit{The primes.} Within the union of the extra class and layer one,
+the gcd sum has its minimum possible value $\binom{|\mathcal P_{<P}|+d}{2}$. The parts are
+therefore pairwise coprime. Since every part is at least two, their least prime divisors are
+distinct, so their total is at least the sum of the first $|\mathcal P_{<P}|+d$ primes. Our
+choice of consecutive primes makes this bound an equality. Each part must then equal its
+least prime divisor, and together they form that initial segment of primes. The extra class
+has the minimum sum for its cardinality, forcing it to be $\mathcal P_{<P}$ and leaving
+precisely the selected $d$ primes in layer one.
+
+\smallskip\noindent\textit{The products.} For $j=2,3$ put $k=\binom dj$.
+Applying~\eqref{eq:5.1} with $s=j+1$ puts the entire prescribed sum on layer $j$ below
+$P^{j+1}$, so each of the $k$ parts has at most $j$ distinct selected prime divisors. In the
+gcd sum against the singleton layer, every comparison contributes either one or a selected
+prime. Applying~\eqref{eq:5.1} again, now with $s=1$, recovers the same $jk$ incidences as
+for the intended products. Every part must therefore attain its maximum of $j$.
+
+To see that no set of divisors occurs twice, observe that two distinct intended products
+share at most $j-1$ primes. By~\eqref{eq:5.1} with $s=j$, their entire within-layer gcd sum
+is below $P^j$, whereas two parts with the same selected support would alone contribute at
+least $P^j$. Consequently every $j$-subset occurs exactly once. Each part is at least the
+product of its support, so equality of the total sums forces equality term by term.
+
+\smallskip\noindent\textit{The incidences.} A set on layer $s$ lies in a set on layer $s+1$
+precisely when the two products share $s$ primes. Likewise, two distinct two-sets intersect
+precisely when their products share one prime. We can now apply~\eqref{eq:5.1} to read
+containment counts from the cross sums and $J_U$ from the gcd sum within the union of pair
+classes labeled by $U$. Along with the class sizes, this gives all coordinates of $\eta$ in
+the same cell.
+
+Since the unscaled parts are all distinct, every multiplicity factorial in~\eqref{eq:4.1} is
+one. Each labeling occurs in exactly one split and cell, and all labelings have the same
+mass with reciprocal
+\[
+ \prod_{p\in\mathcal P_{<P}}p\ \prod_{j=1}^3\prod_{x\in\mathcal L_j}x .
+\]
+This integer has polynomial bit length. Grouping the cells by $\eta$ and multiplying their
+combined mass by this factor gives $\mathcal T(d,\eta)$.
+\end{proof}
+
+\Needspace{6\baselineskip}
+\section{Counting computations by labeling subsets}
+\label{sec:6}
+
+A zero containment count in \S{}\ref{sec:5} imposes a rule everywhere. If the count for a
+pair label and a triple label is zero, no triple with that label may contain such a pair. We
+will use this observation to enforce the rules of a computation on a square grid.
+
+Beame, Van den Broeck, Gribkoff, and Suciu~\cite[Lemmas 3.8--3.9]{beame-et-al} use a related
+encoding in their three-variable model-counting theorem. Here we must express every local
+condition through the three statistics of \S{}\ref{sec:5} and control exactly how many
+labelings represent each computation.
+
+\Needspace{4.2\baselineskip}
+\begin{theorem}[incidence counts]\label{stmt:6.1}
+For every $f\in\#\mathrm P_1$ there are fixed finite alphabets, a polynomially bounded and
+polynomial-time computable odd integer $m=m(\ell)\ge3$, and a polynomial-time list $E_\ell$
+of distinct data vectors such that
+\begin{equation}\label{eq:6.1}
+ \sum_{\eta\in E_\ell} \mathcal T(2m,\eta)=(2m)!\,f(1^\ell).
+\end{equation}
+The alphabets may depend on the machine for $f$, and we use only the three kinds of
+statistics listed in \S{}\ref{sec:5}. Consequently any sequence that allows us to recover
+these tables for every fixed choice of alphabets by polynomial-time nonadaptive queries is
+$\#\mathrm P_1$-hard under the same reductions.
+\end{theorem}
+
+\begin{proof}
+We describe the alphabets together with the constraints on a data vector. A forbidden label
+is omitted or assigned a count of zero, and a forbidden incidence between consecutive layers
+requires the corresponding containment count to be zero.
+
+\Needspace{5\baselineskip}
+\subsection{Rows, columns, and arrows}
+\label{sec:6.1}
+
+We represent each row and each column by a separate point. A row and a column determine a
+cell, whose label gives its tile. If a pair of rows carries an arrow, then those rows and
+any one column form a triple that can compare the two tiles in that column
+(Figure~\ref{fig:6.2}). Our first task is to force the arrows on each axis to form a single path.
+
+\smallskip\noindent\textit{Directing an unordered pair.} Choose $m=2t+1$ with $t\ge1$. We
+color the points of $[2m]$ with four colors $R_0,R_1,C_0,C_1$ of respective sizes
+$t+1,t,t+1,t$. The row colors will alternate along the path, so we can direct an unordered
+pair of consecutive rows by naming the color of its source. We do the same for columns.
+
+For each color class of size $s$ we prescribe $\binom s2$ copies of a filler label confined
+to pairs within that class. This exhausts the pairs with equal colors. Each remaining label
+specifies two different colors and forbids any endpoint of another color. Hence a pair with
+this label must have one endpoint of each specified color.
+
+Between $R_0$ and $R_1$ there are three labels, one plain and one for each arrow direction.
+We prescribe $t$ arrows in each direction and require the arrows of each direction
+separately to form a matching. This last condition is $J_U=0$ for the set $U$ of labels for
+that direction. Imposing the same rules on the columns gives four matching tests in all.
+Each axis now has $m-1$ arrows, with at most one incoming and one outgoing arrow at each
+point. A cycle could still occur.
+
+\Needspace{5\baselineskip}
+\subsection{How the diagonal forces the order}
+\label{sec:6.2}
+
+Each cell label records the colors $(R_a,C_b)$ of its row and column, a sign from
+$\{-1,0,1\}$, and a tile. We prescribe $m$ zeros and apply a fifth matching test to the
+union of all cell labels with sign zero. There is now exactly one zero in each row and
+each column. Along a row arrow the sign in each fixed column may only increase or stay the
+same. Along a column arrow the sign in each fixed row may only decrease or stay the same.
+Section~\ref{sec:6.3} will express these comparisons by incidence counts.
+
+On a directed cycle of rows the signs in any fixed column would have to be constant around
+the cycle. Taking the column that contains the zero of one of these rows would give several
+zeros in that column. By symmetry there is no cycle of columns either. Each axis is
+therefore a union of directed paths, including isolated points. Each path has one fewer arrow than points, so $m$ points and $m-1$ arrows give a single path
+on each axis. The row path
+starts in $R_0$ and the column path in $C_0$, since these colors have one extra point each.
+
+\Needspace{6\baselineskip}
+In path order write the rows as $r_1,\ldots,r_m$ and the columns as $c_1,\ldots,c_m$. Below
+a zero all signs are positive, and to its right all are negative. If two zeros came in
+reverse order, the lower right corner of their rectangle would have both signs
+(Figure~\ref{fig:6.1}). The zeros therefore give an increasing bijection of $[m]$ with
+itself. They lie on the diagonal and force the sign $\operatorname{sgn}(i-j)$ at $(i,j)$,
+which indeed satisfies every comparison.
+
+\begin{figure}[!htbp]
+\centering
+\scalebox{1.12}{%
+\begin{tikzpicture}[paper]
+  % The forced signs, in path order.
+  \begin{scope}[x=18pt,y=18pt]
+    \foreach \i in {1,...,5} {
+      \fill[black!11] (\i-1,5-\i) rectangle (\i,6-\i);
+      \node at (\i-.5,5.53) {$c_{\i}$};
+      \node at (-.59,5.5-\i) {$r_{\i}$};
+    }
+    \draw[black!45,line width=.32pt,step=18pt] (0,0) grid (5,5);
+    \foreach \i in {1,...,4} {
+      \draw[guide] (\i-.19,5.53) -- (\i+.19,5.53);
+      \draw[guide] (-.59,5.19-\i) -- (-.59,4.81-\i);
+    }
+    \foreach \i in {1,...,5} {
+      \foreach \j in {1,...,5} {
+        \node at (\j-.5,5.5-\i) {$\ifnum\i=\j\relax 0\else\ifnum\i<\j\relax -\else +\fi\fi$};
+      }
+    }
+  \end{scope}
+  % Rows i < j, columns p < q. The two zeros force opposite signs at (j,q).
+  \begin{scope}[shift={(151,10)},x=36pt,y=36pt]
+    \fill[black!11] (1,1) rectangle (2,2) (0,0) rectangle (1,1);
+    \draw[black!45,line width=.32pt,step=36pt] (0,0) grid (2,2);
+    \node at (.5,2.30) {$c_p$};
+    \node at (1.5,2.30) {$c_q$};
+    \node at (-.33,1.5) {$r_i$};
+    \node at (-.33,.5) {$r_j$};
+    \draw[guide] (.76,2.30) -- (1.24,2.30);
+    \draw[guide] (-.33,1.26) -- (-.33,.74);
+    \node at (1.5,1.5) {$0$};
+    \node at (.5,.5) {$0$};
+    \node at (1.5,.5) {$?$};
+    \draw[arrow] (1.5,1.27) -- (1.5,.72);
+    \draw[arrow] (.70,.5) -- (1.28,.5);
+    \node at (1.76,.80) {$+$};
+    \node at (1.19,.25) {$-$};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{The signs increase weakly down columns and decrease weakly along rows. On the right, zeros
+at $(i,q)$ and $(j,p)$ with $i<j$ and $p<q$ would force opposite signs at $(j,q)$.}
+\label{fig:6.1}
+\end{figure}
+
+\Needspace{5\baselineskip}
+\subsection{Testing adjacent cells}
+\label{sec:6.3}
+
+An arrow and a point of the other axis specify two neighboring cells. We check their signs
+and tiles together. For example, if $T_{ij}$ is the tile at $(r_i,c_j)$, the arrow $r_i\to
+r_{i+1}$ requires $T_{i+1,j}$ to be a permitted vertical neighbor of $T_{ij}$.
+
+\smallskip\noindent\textit{One label per comparison.} A triple is either active or has a
+single filler label. An active label specifies the arrow direction (one of $R_0\to R_1$,
+$R_1\to R_0$, $C_0\to C_1$, or $C_1\to C_0$), together with the sign and tile of the source
+cell. We forbid all pair labels inside this triple except the following three kinds.
+
+\begin{enumerate}[leftmargin=2.1em,topsep=3pt,itemsep=1.5pt,parsep=0pt,label=(\arabic*)]
+\item The specified arrow.
+\item A cell with the source color and the specified sign and tile.
+\item A cell with the target color whose sign and tile pass both tests against the source.
+\end{enumerate}
+
+These restrictions use only zero containment counts. No pair of equal colors is allowed,
+so the triple uses three distinct colors. Two of them must belong to the same axis, and
+the only allowed pair on one axis is the specified arrow. The two remaining pairs are
+cells. They share the third point, so the triple label need not record its color. The
+colors on the arrow distinguish source from target (Figure~\ref{fig:6.2}).
+
+\begin{figure}[!htbp]
+\centering
+\scalebox{1.15}{%
+\begin{tikzpicture}[paper]
+  % A directed pair on the row axis and its two cells.
+  \coordinate (r) at (0,59);
+  \coordinate (s) at (0,5);
+  \coordinate (c) at (78,32);
+  \draw[arrow,shorten <=3pt,shorten >=3pt] (r) -- (s);
+  \draw[line width=.55pt] (r) -- (c) -- (s);
+  \foreach \p in {r,s,c} \fill[ink] (\p) circle (1.65pt);
+  \node[anchor=east] at (-5,59) {$r_2$};
+  \node[anchor=east] at (-5,5) {$r_3$};
+  \node[anchor=west] at (83,32) {$c_3$};
+  \node at (44,57) {$(-,T_{23})$};
+  \node at (44,7) {$(0,T_{33})$};
+  % The same two cells in the grid.
+  \begin{scope}[shift={(150,5)}]
+    \fill[black!10] (0,0) rectangle (44,22);
+    \draw[black!48,line width=.38pt] (0,0) rectangle (44,44) (0,22) -- (44,22);
+    \node at (22,55) {$c_3$};
+    \node at (-11,33) {$r_2$};
+    \node at (-11,11) {$r_3$};
+    \node at (22,33) {$(-,T_{23})$};
+    \node at (22,11) {$(0,T_{33})$};
+    \draw[arrow] (-11,26.8) -- (-11,17.2);
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{The triple $\{r_2,r_3,c_3\}$ checks one step down column three. Its label records the arrow
+$R_1\to R_0$ and the source $(-,T_{23})$. The target $(0,T_{33})$ passes the sign test and
+must also satisfy the vertical tile rule.}
+\label{fig:6.2}
+\end{figure}
+
+Exactly $2m(m-1)$ triples consist of an arrow and a point of the other axis. Requiring this
+many active triples forces every comparison. Each label is fixed by the arrow and source
+cell and is allowed precisely when the target passes both tests.
+
+\smallskip\noindent\textit{Locating the boundary.} A tile may mark any subset of its four
+sides as exterior. The compatibility tests forbid either tile from marking a shared edge as
+exterior. We multiply the count of each cell label by its number of marked sides and require
+the sum to be $4m$. Since $4m(m-1)$ of the $4m^2$ sides belong to shared edges, all $4m$
+exposed sides must be marked, including both at each corner.
+
+\Needspace{4\baselineskip}
+\subsection{One tiling per accepted witness}
+\label{sec:6.4}
+
+To see why the witness formulation in \S{}\ref{sec:1} preserves counts, recall that a
+nondeterministic machine can guess a witness bit by bit and run the deterministic test.
+Conversely, we encode a path by one fixed-width transition code per step up to the time
+bound. Distinct choices have distinct codes even when their effects agree. The verifier
+rejects invalid codes and requires zero padding after the machine halts, giving each
+accepting path a unique witness.
+
+On input $1^\ell$ the grid records the deterministic test of a witness of length $b(\ell)$.
+We use a single tape with a left boundary, moves of size at most one, and absorbing halting
+states. A fixed number of tracks and a bounded number of sweeps per step suffice to simulate
+a multitape verifier in polynomial time. Two tracks initially contain $1^\ell$ and the
+witness, followed by blanks. All other tracks start blank. For a polynomial time bound
+$h(\ell)$ on this simulation, we take $m$ to be the least odd
+integer at least $2+\max\{\ell,b(\ell),h(\ell)\}$. This leaves room for both prefixes and
+keeps the right boundary out of reach.
+
+Each row gives a configuration in tape letters, with the state at the head position. A tile
+is a window of three symbols centered at its column. An exterior symbol is forbidden at the
+center and occurs in a side slot exactly when that side is marked. Horizontal neighbors must
+agree on their two overlapping symbols (Figure~\ref{fig:6.3}), so the centers determine all
+the windows.
+
+\begin{figure}[!htbp]
+\centering
+\scalebox{1.08}{%
+\begin{tikzpicture}[paper]
+  % Each pair of shaded symbols is shared by two horizontally adjacent tiles.
+  \foreach \x/\j/\start in {0/2/38,173/3/0}{
+    \begin{scope}[xshift=\x pt]
+      \foreach \y/\i in {0/2,-55/3}{
+        \begin{scope}[yshift=\y pt]
+          \node[anchor=east] at (-8,11) {$T_{\i\j}$};
+          \fill[black!12] (\start,0) rectangle ++(76,22);
+          \draw[black!50,line width=.44pt] (0,0) rectangle (114,22)
+            (38,0)--(38,22) (76,0)--(76,22);
+        \end{scope}
+      }
+      % The whole upper window determines only the lower center.
+      \draw[brace] (113,-3) -- (1,-3);
+      \draw[arrow] (57,-7) -- (57,-30);
+    \end{scope}
+  }
+  \foreach \x/\before/\after in {19/a/a,57/{(q,b)}/{b'},95/c/{(q',c)},
+                                 192/{(q,b)}/{b'},230/c/{(q',c)},268/d/d}{
+    \node at (\x,11) {$\before$};
+    \node at (\x,-44) {$\after$};
+  }
+\end{tikzpicture}%
+}
+\caption{The head reads $b$ in state $q$, writes $b'$, and moves right in state $q'$. The
+shaded pairs agree across each row. Each upper window determines the center of the tile
+below it. The arrow from $T_{23}$ to $T_{33}$ illustrates the vertical tile test in
+Figure~\ref{fig:6.2}.}
+\label{fig:6.3}
+\end{figure}
+
+On the top row the horizontal test forbids a blank followed by a nonblank on either initial
+track. The counts of top-marked cell labels with a nonblank center must sum to $\ell$ on the
+input track and $b(\ell)$ on the witness track. This forces prefixes of the prescribed
+lengths, all ones for the input and arbitrary bits for the witness. Other tracks are blank,
+and the initial head occurs exactly at the tile marked both top and left.
+
+Since the head moves at most one place, only a head at the center or an immediate neighbor
+can affect the next central symbol. The upper window of a vertical pair therefore determines
+the new letter and whether a head arrives or stays, with its new state. The lower center
+must carry that symbol. Starting from the unique initial head, induction forces the
+deterministic run with exactly one head on the bottom row. Forbidding a nonaccepting head
+state on bottom-marked tiles thus enforces acceptance. Distinct witnesses differ on the
+first row even if a bit is never read.
+
+\Needspace{11\baselineskip}
+\subsection{The multiplicity}
+\label{sec:6.5}
+
+The two paths and the top row of a valid labeling recover, respectively, a listing
+\[
+ (r_1,\ldots,r_m,c_1,\ldots,c_m)
+\]
+of $[2m]$ and an accepted witness. Conversely, any such listing fixes the alternating
+colors, the arrows between successive points of each axis, and the signs of all cells. The
+witness determines the run and hence every tile, including its boundary marks. Each
+comparison now has its unique active label, and all other triples have the filler label.
+These constructions are inverse, giving exactly $(2m)!$ labelings per accepted witness.
+
+To form $E_\ell$ we list the vectors in the box of \S{}\ref{sec:5} that pass all the tests.
+Linear combinations of label counts prescribe the populations, the number of active triples,
+the boundary, and the two prefix lengths. Zero containment counts enforce the local rules,
+and the five matching tests use intersection counts. Unrealized vectors contribute zero. The
+box has fixed dimension and polynomial side lengths, so the list takes polynomial time to
+form. This proves~\eqref{eq:6.1}.
+\end{proof}
+
+\Needspace{6\baselineskip}
+\section{The nonadaptive reduction}
+\label{sec:7}
+
+\begin{proof}[Proof of Theorem~\ref{stmt:1.1}, hardness]
+Given $1^\ell$, we form the list $E_\ell$ of Theorem~\ref{stmt:6.1} for the fixed alphabets
+and side length $m=m(\ell)$. Proposition~\ref{stmt:3.1} recovers $F$ from $u$, and
+Lemma~\ref{stmt:5.1} then recovers $\mathcal T(2m,\cdot)$ from $F$. By~\eqref{eq:6.1},
+summing the entries indexed by $E_\ell$ and dividing by $(2m)!$ gives $f(1^\ell)$.
+
+It remains to bound the graph orders and check that we can specify them all in advance. A
+split in \S{}\ref{sec:5} determines the composite length $M$ in~\eqref{eq:4.2} and the total
+number $K$ of parts. Both have polynomial magnitude in $\ell$, since the number of classes
+depends only on the machine. Every shift in~\eqref{eq:4.6} can use this same $M$ and can
+only decrease $K$.
+
+For a nonempty target, Lemma~\ref{stmt:2.1} with cutoff $MK$ uses $C=O(M^2K^2)$ slots and
+hence values of $F$ at orders at most $MC=O(M^3K^2)$. Let $N_*$ be the largest order needed
+over all splits and shifts, or one if there are none. By~\eqref{eq:3.1} we can obtain every
+required value from a single batch of $2N_*+1$ consecutive graph counts starting at
+$256(N_*+1)^2$. For a single split the largest graph order needed is $O(M^6K^4)$.
+
+To express this bound in terms of the input, suppose $m=O(\ell^\xi)$ with $\xi\ge1$ and
+let $r$ count the classes in \S{}\ref{sec:5}, including the extra class. Let $\mathcal B$
+be the tile alphabet including boundary marks. For each of the three signs and each tile
+we have four cell labels, one per color pair, and four active triple labels, one per arrow
+direction. Including the four pair fillers, six labels on the axes, and one triple filler
+gives $10+12|\mathcal B|$ pair labels and $1+12|\mathcal B|$ triple labels. Adding the
+four point labels and the extra class gives $r\le16+24|\mathcal B|$.
+
+With $d=2m$, the chosen primes are $O(d^{16})$. The extra class therefore contains
+$O(d^{16})$ primes, while the
+three layers together have $O(d^3)$ parts, each a product of at most three chosen primes.
+Thus $K$ and $B$ are polynomial in $d$ with absolute exponents, and~\eqref{eq:4.2} gives
+$M=d^{O(r^2)}$. Taking the maximum over splits bounds the largest graph order by
+$\ell^{O(\xi r^2)}$.
+
+The input therefore fixes a polynomial-sized batch before any reply arrives. Each answer at
+order $N$ has at most $\binom N2+1$ bits, and Lemma~\ref{stmt:2.1} bounds the interpolation
+cost. Since the tables in \S{}\S{}\ref{sec:4}--\ref{sec:5} have polynomially many entries
+and all exponents and factorial arguments have polynomial magnitude, even the product of the
+denominators has polynomial bit length. The divisions in~\eqref{eq:4.5} and~\eqref{eq:6.1}
+and the sum in~\eqref{eq:4.6} give a polynomial-time decoder, proving $f\le_{\mathrm{tt}}^p
+u$.
+\end{proof}
+
+\clearpage
+\Needspace{10\baselineskip}
+\part{Membership}
+
+\section{Division by counting carries}
+\label{sec:8}
+
+We first give a local rule for dividing a sum by the order of a group. In
+\S{}\S{}\ref{sec:9}--\ref{sec:10} we apply it to all graphs to prove membership in
+Theorem~\ref{stmt:1.1}. In \S{}\S{}\ref{sec:11}--\ref{sec:12} we adapt the argument to
+allowed degrees and prove Theorem~\ref{stmt:1.3}.
+
+Let $L=n!$, and recall that $F_\lambda=2^{e(\lambda)}$ graphs are fixed by a permutation of
+type $\lambda$. The $L/z_\lambda$ permutations of this type contribute the integer
+$W_\lambda=(L/z_\lambda)F_\lambda$ to the numerator in~\eqref{eq:2.1}. Dividing each
+contribution separately gives
+\begin{equation}\label{eq:8.1}
+ u_n=\sum_{\lambda\vdash n}\left\lfloor\frac{W_\lambda}{L}\right\rfloor+C_n,\qquad
+ C_n=\frac1L\sum_{\lambda\vdash n}(W_\lambda\bmod L).
+\end{equation}
+To count the integer parts we guess a partition and a position in its integer part. By a
+position in an integer $a\ge0$ we mean an index $0\le j<a$. Storing the multiplicities of
+the parts in length order and $j$ in binary, both with fixed widths, gives each position one
+description.
+
+Pak and Zhang~\cite[Lemma 4.2]{pak-zhang} give a general way to interpret an exact quotient as a
+count if the verifier may compare two counts. Here we can test any one of the positions
+above in polynomial time. To recover $C_n$ with the same time bound per witness, we need a
+way to compare remainders locally.
+
+\Needspace{4\baselineskip}
+\subsection{Splitting and joining sums}
+\label{sec:8.1}
+
+At $n=3$ the three inputs $W_\lambda$ are $8,12,4$. Their remainders modulo six add to six.
+We could collect that carry in one addition. Figure~\ref{fig:8.1} shows another way to
+obtain the same answer, in which one contribution first splits into two.
+
+\begin{figure}[!htbp]
+\centering
+\scalebox{1.12}{%
+\begin{tikzpicture}[paper]
+  \node[draw,circle,minimum size=24pt,line width=.6pt] (split) at (0,0) {$-1$};
+  \node[draw,circle,minimum size=24pt,line width=.6pt] (join) at (119,0) {$+2$};
+  \draw[edge] (-66,0) -- node[above=4pt] {$8$} (split);
+  \draw[edge] (split.30) .. controls (39,23) and (80,23) .. node[above=3pt] {$5$} (join.150);
+  \draw[edge] (split.330) .. controls (39,-23) and (80,-23) .. node[below=3pt] {$3$} (join.210);
+  \draw[edge] (119,48) -- node[right=4pt] {$12$} (join);
+  \draw[edge] (119,-48) -- node[right=4pt] {$4$} (join);
+  \draw[edge] (join) -- node[above=4pt] {$24$} (185,0);
+\end{tikzpicture}%
+}
+\caption{The labels on the arrows are integers before reduction modulo six. Splitting eight
+gives $(2-5-3)/6=-1$. At the second node the incoming remainders sum to twelve and the
+outgoing remainder is zero. The net carry is one.}
+\label{fig:8.1}
+\end{figure}
+
+Here is the general rule. We use a finite directed graph of additions and splittings,
+allowing parallel edges. To distinguish it from the graphs being counted, we call it a
+network and its vertices nodes. An input edge has only a head, an output edge only a tail. A
+node can split zero into several nonzero terms, in which case it needs no incoming edges.
+
+\Needspace{5\baselineskip}
+\begin{lemma}[local division]\label{stmt:8.1}
+Let $L$ be a positive integer. Suppose nonnegative integers $W_i$ sum to $LR$ for an integer
+$R$. Write $I(v)$ and $O(v)$ for the incoming and outgoing edges at $v$. Let the edges have
+values in a commutative ring $A$ with an additive map $\rho:A\to\mathbb Z/L\mathbb Z$
+sending $1$ to $1$. The input values are $W_i\cdot 1_A$, the output values are zero, and the
+incoming and outgoing sums at each node agree in $A$. Write $r(e)$ for the representative in
+$[0,L)$ of the projection of the value on edge $e$. Then
+\begin{equation}\label{eq:8.2}
+ c(v)=\frac{\sum_{e\in I(v)}r(e)-\sum_{e\in O(v)}r(e)}{L},
+ \qquad R=\sum_i\lfloor W_i/L\rfloor+\sum_v c(v).
+\end{equation}
+Each $c(v)$ is an integer with absolute value at most the number of edges incident to $v$.
+\end{lemma}
+
+\begin{proof}
+Additivity makes the numerator defining $c(v)$ divisible by $L$, and every remainder is
+smaller than $L$. When we sum over the nodes, each internal remainder appears once with each
+sign. Only the input remainders remain, giving~\eqref{eq:8.2}.
+\end{proof}
+
+We will often apply the same additive map to every edge of a portion of the network. For
+example, we can keep a polynomial identity during a calculation and take one coefficient of
+each complete edge value at the end. Additivity preserves the identity even when taking a
+coefficient would fail to preserve a product.
+
+\Needspace{4\baselineskip}
+\subsection{From signs to witnesses}
+\label{sec:8.2}
+
+A \emph{signed copy} is a node $v$ together with an index $0\le j<|c(v)|$. It has the sign
+of $c(v)$. Once we can reconstruct all incident edge values from the node, we can validate
+the index and determine the sign. The verifier will never have to follow a path through the
+network.
+
+\Needspace{5\baselineskip}
+\begin{lemma}[counting witnesses]\label{stmt:8.2}
+Suppose the floor positions in~\eqref{eq:8.2} have unique polynomial-length descriptions
+checkable in polynomial time. Suppose also that the signed copies have unique $b$-bit codes
+with polynomial-time validation and sign computation. If all $b$-bit words can be injected
+into the floor positions with polynomial-time image recognition and inversion, then $R$
+counts polynomial-time verifiable witnesses. All lengths and algorithms are uniform in the
+input.
+\end{lemma}
+
+\begin{proof}
+Guess a floor position and reject if it is invalid. If it lies in the image, recover its
+word. Put $\epsilon$ equal to the sign if this word encodes a signed copy, and zero in all
+other cases, including positions outside the image. With one final bit give the position
+$1+\epsilon$ accepting continuations. Every floor position thus contributes one before
+correction, and every signed copy changes the count once. Equation~\eqref{eq:8.2} gives $R$.
+We require zeros in all unused fields and pad the descriptions to a common polynomial
+length.
+\end{proof}
+
+Pak and Slonim~\cite[equation (3.3) and \S{}7.1]{pak-slonim} obtain the same
+multiplicity $1+\epsilon$. At each entry of a rational matrix they subtract the carry in
+its column from the carry in its row. In our network a node may contribute several units
+of either sign, so we assign each unit its own position. As Pak~\cite[\S{}6.5]{pak-xyz}
+points out, having enough positions alone does not explain how to remove witnesses.
+The image test in Lemma~\ref{stmt:8.2} tells us exactly which positions to adjust.
+
+We use one convention throughout. If a sum is indexed by words, a node for a prefix
+represents the sum over its completions. Extending one symbol at a time splits the sum, and
+reversing the arrows joins it. For such a tree we must give a polynomial-time procedure for
+computing each prefix sum and listing the children. Even a sum that vanishes may have
+nonzero terms, so we retain its branches.
+
+For~\eqref{eq:8.1} we aim to encode each signed copy in $b=O(n\log n)$ bits. A full witness
+also specifies a floor position, whose index can take $\Theta(n^2)$ bits. The first $2^b$
+positions at the identity then give the required injection for all sufficiently large $n$,
+since
+\[
+ \log_2(2^{\binom n2}/n!)=\tfrac12 n^2-O(n\log n).
+\]
+What remains is to transform the $W_\lambda$ to zero outputs by identities with short
+descriptions. Our destination is a sum over colorings, where divisibility by $n!$ can be
+seen separately for each orbit.
+
+\Needspace{6\baselineskip}
+\section{A determinant for fixed graphs}
+\label{sec:9}
+
+In \S{}\ref{sec:2} we counted edge orbits by looking at two cycles at a time. To pass from
+graphs to colorings we need to separate those cycles. We will build a determinant by adding
+one cycle at a time, then average its rows to obtain a sum of products with one factor per
+cycle.
+
+\Needspace{5\baselineskip}
+\subsection{What a new cycle contributes}
+\label{sec:9.1}
+
+For the standard permutation of type $\lambda$ on $[n]$, write the cycles on consecutive
+intervals in order of length, each in increasing order. In a fixed graph $G$ every vertex of
+a cycle $C$ has the same degree $d_C(G)$. We mark this degree by $x_C$ and count edge ends
+with $z$. Put
+\[
+ N=\binom n2,\qquad D=2N,\qquad X_C=x_C z^{|C|}.
+\]
+Since $\sum_C |C|d_C(G)=2|E(G)|$, the weight of $G$ is $\prod_C X_C^{d_C(G)}$. For an orbit
+$O$ of unordered pairs of distinct vertices, write $a_O$ for the weight of the graph with
+edge set $O$. Each orbit can be chosen independently, so the enumerator of fixed graphs is
+\[
+ P_\lambda(z,x)=\sum_{G\ \mathrm{fixed}}z^{2|E(G)|}\prod_C x_C^{d_C(G)}
+ =\prod_O(1+a_O).
+\]
+
+For example, add a four-cycle of weight $X$ to a two-cycle of weight $Y$. The sides of the
+square form one orbit of degree two at every corner, and the diagonals form one of degree
+one. Between the cycles there are two orbits, each meeting every corner once and each of the
+two old vertices twice. The new factors are therefore
+\[
+ \underbrace{(1+X^2)(1+X)}_{\text{within the square}}\,
+ \underbrace{(1+XY^2)^2}_{\text{between the cycles}}.
+\]
+
+A determinant will give us factors $1-a_O$. To obtain the plus signs, we use
+$1-a_O^2=(1-a_O)(1+a_O)$ and perform the same calculation with the cycle weights squared.
+
+\Needspace{5\baselineskip}
+\subsection{Inserting a cycle}
+\label{sec:9.2}
+
+We represent a cycle of length $r$ and weight $X$ by $1-Xu^r$. In the coefficient array,
+multiplication by this factor subtracts $X$ times row $i-r$ from row $i$. For $i<r$ this
+calls for rows with negative indices. By choosing symmetric columns we can reflect these
+indices back, and the reflection will account for the edges within the new cycle.
+
+For symmetric Laurent polynomials $f_j(u)=f_j(u^{-1})$ over a commutative ring, write
+\[
+ \mathcal D_f(B)=\det_{0\le i,j\le n}\big([u^i]B(u)f_j(u)\big).
+\]
+We keep the columns $f_0,\ldots,f_n$ fixed throughout the insertions. Let $J$ reverse the
+$r+1$ coordinates indexed by $0,\ldots,r$, and let $U$ shift $r$ coordinates cyclically,
+multiplying by $X$ on the return,
+\[
+ U(v_1,\ldots,v_r)^{\mathsf T}=(v_2,\ldots,v_r,Xv_1)^{\mathsf T}.
+\]
+
+\Needspace{6\baselineskip}
+\begin{lemma}[cycle insertion]\label{stmt:9.1}
+If $1\le r\le n$ and $B(u)=\sum_k b_k u^k$ is a polynomial of degree at most $n-r$ with
+$b_0=1$, then
+\begin{equation}\label{eq:9.1}
+ \mathcal D_f((1-Xu^r)B)=\mathcal D_f(B)\det(I-XJ)\det B(U).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $R_i=([u^i]Bf_j)_j$ for all integer $i$. The new rows are $R'_i=R_i-XR_{i-r}$. The
+$R_i$ themselves need not be symmetric, but multiplying by $B(u^{-1})$ restores symmetry.
+Indeed,
+\[
+ S_i=\sum_k b_k R_{i+k}
+    =\big([u^i]B(u^{-1})B(u)f_j(u)\big)_j=S_{-i}.
+\]
+In the new determinant, simultaneously replace the first $r+1$ rows by
+\[
+ \sum_k b_k R'_{i+k}=S_i-XS_{r-i},\qquad 0\le i\le r.
+\]
+This change is unit upper triangular since $b_0=1$ and $r+\deg B\le n$. Factoring out $I-XJ$
+leaves the rows
+\[
+ S_0,\ldots,S_r,\ R'_{r+1},\ldots,R'_n.
+\]
+
+To compare with the old determinant, first replace its last $n-r$ rows by the same
+$R'_{r+1},\ldots,R'_n$. This change is unit lower triangular. Modulo the span of these last
+rows we have $R_{i+r}\equiv XR_i$ for $1\le i\le n-r$. Thus for $0\le k\le\deg B$, advancing
+the list $R_1,\ldots,R_r$ by $k$ places acts by $U^k$, since each wrap around the list
+contributes a factor $X$. Summing with weights $b_k$ gives
+\[
+ (S_1,\ldots,S_r)^{\mathsf T}\equiv B(U)(R_1,\ldots,R_r)^{\mathsf T}.
+\]
+Reducing $S_0$ modulo the same $n-r$ rows gives $R_0$ plus a linear combination of
+$R_1,\ldots,R_r$. The remaining change of rows is therefore block triangular with
+determinant $\det B(U)$.
+\end{proof}
+
+\smallskip\noindent\textit{Reading the factors.} For the edges within the new cycle, $J$
+pairs distance $i$ with distance $r-i$. Each pair with $0<i<r/2$ gives $1-X^2$, and the
+fixed index $r/2$ for even $r$ gives $1-X$ for the antipodal matching. Pairing $0$ with $r$
+gives one extra factor $1-X^2$.
+
+For the edges to an earlier cycle of length $s$ and weight $Y$, put $g=\gcd(r,s)$. Its
+factor in $\det B(U)$ is
+\[
+ \det(I-YU^s)=(1-Y^{r/g}X^{s/g})^g.
+\]
+Indeed, stepping by $s$ around the new cycle gives $g$ circuits of length $r/g$, each making
+$s/g$ full turns. On each circuit the determinant takes either the diagonal or the whole
+circuit, giving $1-Y^{r/g}X^{s/g}$. These factors correspond to the $g$ cross orbits of
+\S{}\ref{sec:2}, each of degree $s/g$ on the new cycle and $r/g$ on the old one.
+
+For the square in \S{}\ref{sec:9.1} the two determinants are $(1-X^2)^2(1-X)$ and
+$(1-XY^2)^2$. Apart from the extra $1-X^2$, we recover the orbit factors with minus signs.
+
+Starting with $B=1$ and inserting all cycles, first with their given weights and then with
+squared weights, we get for $j=1,2$
+\begin{equation}\label{eq:9.2}
+ \begin{aligned}
+ B_j(u)&=\prod_C(1-X_C^j u^{|C|}),\\
+ \mathcal D_f(B_j)&=\mathcal D_f(1)\prod_C(1-X_C^{2j})\prod_O(1-a_O^j).
+ \end{aligned}
+\end{equation}
+
+\Needspace{5\baselineskip}
+\subsection{Choosing the columns}
+\label{sec:9.3}
+
+The two products in~\eqref{eq:9.2} give
+\[
+ \mathcal D_f(B_2)=\mathcal D_f(B_1)\prod_C(1+X_C^2)\,P_\lambda(z,x).
+\]
+We are free to choose symmetric columns that make $\mathcal D_f(B_1)=1$.
+
+Work modulo $z^{D+1}$, which retains every graph weight. The reciprocals below are finite
+series in $z$ with Laurent polynomial coefficients in $u$. Put
+\[
+ c_0(u)=1,\qquad c_j(u)=u^j+u^{-j}\quad(j>0),\qquad
+ T(\Psi)_{ij}=[u^i]\big(\Psi(u)c_j(u)\big)\quad(0\le i,j\le n).
+\]
+
+\Needspace{6\baselineskip}
+\begin{proposition}\label{stmt:9.2}
+The fixed graph enumerator satisfies
+\begin{equation}\label{eq:9.3}
+ P_\lambda(z,x)=\frac{\det T(\Psi)}{\prod_C(1+X_C^2)},\qquad
+ \Psi(u)=\frac{B_2(u)}{B_1(u)B_1(u^{-1})}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For both products in~\eqref{eq:9.2} use the same columns
+\[
+ f_j(u)=\frac{c_j(u)}{B_1(u)B_1(u^{-1})},
+\]
+with $B_1$ formed from the full list of cycles. The reflected factor makes $f_j$ symmetric.
+In $B_1(u)f_j(u)=c_j(u)/B_1(u^{-1})$ the highest power of $u$ is $u^j$ with coefficient one,
+so the matrix for $B_1$ is unit upper triangular. The matrix for $B_2$ is $T(\Psi)$,
+giving~\eqref{eq:9.3}.
+\end{proof}
+
+\smallskip\noindent\textit{Related determinants.} At the identity we recover the ordinary
+degree enumerator $\prod_{v<w}(1+z^2x_vx_w)$~\cite[equation (1)]{mishna}. Bedratyuk and
+Bedratyuk~\cite[Theorem 3(i)]{bedratyuk} give a determinant for the action on pairs. Taking all
+cycles of length one and $f_j=c_j$ in~\eqref{eq:9.2} gives $\mathcal D_c(\prod_i(1-X_i
+u))=\prod_{p\le q}(1-X_pX_q)$. The factors with $p<q$ occur in Uray's determinant for
+pairwise products of roots~\cite[preprint, Definitions 3.1 and 3.3 and Lemma~3.5]{uray}.
+Related determinants occur in polynomial stability~\cite[\S{}2.4.5]{cruces} and in the work
+of Fu and Lascoux~\cite[Theorem 2.5]{fu-lascoux}. For the corresponding infinite Toeplitz plus
+Hankel matrices, see Basor and Ehrhardt~\cite[Proposition~3.1(IV)]{basor-ehrhardt}.
+
+\Needspace{9\baselineskip}
+\smallskip\noindent\textit{Splitting the rows.} We now express each row as an average of
+evaluations. Evaluating at $y$ puts the same factor $\Psi(y)$ in every entry of the row. This
+factor is a product over cycles. Multilinearity will let us choose these points
+independently.
+
+Take a prime $h$ strictly between $D+2n$ and twice that number, using Bertrand's postulate
+and trial division. For $n\ge2$ put
+\[
+ A=(\mathbb Z/L\mathbb Z)[X]/(1+X+\cdots+X^{h-1}),\qquad
+ \omega=[X],\qquad \mu=\{1,\omega,\ldots,\omega^{h-1}\}.
+\]
+Since $h>n$, it is invertible modulo $L=n!$. We write $\mathbb E$ for the sum over $\mu$
+multiplied by $h^{-1}$. For $0<|e|<h$, multiplication by $e$ permutes the exponents modulo
+$h$, so $\mathbb E_{y\in\mu}y^e=0$. At $e=0$ the mean is one. The constant coordinate in the
+basis $1,\omega,\ldots,\omega^{h-2}$ of $A$ gives the additive projection of
+Lemma~\ref{stmt:8.1}.
+
+In each factor of $\Psi$ the absolute exponent of $u$ in a term is at most its degree in $z$,
+and products preserve this bound. Thus all exponents of $u$ in $u^{-i}\Psi(u)c_j(u)$ have
+absolute value at most $D+2n<h$. Averaging selects exactly the constant term, giving
+\begin{equation}\label{eq:9.4}
+ T(\Psi)_{ij}=\mathbb E_{y_i\in\mu}\big[y_i^{-i}\Psi(y_i)c_j(y_i)\big].
+\end{equation}
+
+For a prefix of $q$ choices $y_0,\ldots,y_{q-1}$, use the summands inside the mean
+in~\eqref{eq:9.4} for the first $q$ rows and leave the others at their means. We assign the
+prefix the determinant of this matrix times $h^{-q}/\prod_C(1+X_C^2)$. The empty prefix has
+value $P_\lambda(z,x)$ by~\eqref{eq:9.3}. By linearity in the next row, each prefix value is
+the sum of the values of its $h$ children. This gives the split required in \S{}\ref{sec:8},
+including at tuples whose determinant vanishes.
+
+\Needspace{7\baselineskip}
+\section{From fixed graphs to fixed colorings}
+\label{sec:10}
+
+A permutation fixes a coloring precisely when every cycle is monochromatic. A cycle of
+length $r$ whose vertices have a color of weight $w$ then contributes $w^r$. To reach a sum
+over fixed colorings, we need one list of colors that works for every cycle length. The row
+evaluations in~\eqref{eq:9.4} supply such a list.
+
+\Needspace{5\baselineskip}
+\subsection{Separating the cycles}
+\label{sec:10.1}
+
+At a full tuple $y=(y_0,\ldots,y_n)$, pull $\Psi(y_i)$ out of row $i$. The remaining factor is
+the same for every permutation and every choice of degree markers. Including the
+normalization, it is
+\[
+ G(y)=h^{-(n+1)}\det_{0\le i,j\le n}\big(y_i^{-i}c_j(y_i)\big).
+\]
+For a cycle of length $r$ and marker $x$, put $v=xz^r$. The factor outside the determinant
+in~\eqref{eq:9.3} contributes $1/(1+v^2)$ for this cycle. Its contribution to $\Psi(y_i)$ is
+\[
+ \frac{1-v^2 y_i^r}{(1-vy_i^r)(1-vy_i^{-r})}.
+\]
+Writing $y^r=(y_0^r,\ldots,y_n^r)$, we obtain
+\begin{equation}\label{eq:10.1}
+ \begin{aligned}
+ \mathcal A(v;Y)&=\frac{1}{1+v^2}
+    \prod_{i=0}^n\frac{1-v^2Y_i}{(1-vY_i)(1-vY_i^{-1})},\\
+ A_r(x)&=\mathcal A(xz^r;y^r),\\
+ P_\lambda(z,x)&=\sum_{y\in\mu^{n+1}}G(y)\prod_C A_{|C|}(x_C).
+ \end{aligned}
+\end{equation}
+
+\Needspace{13\baselineskip}
+\smallskip\noindent\textit{From coefficients to colors.} Expand $\mathcal A(v;Y)$ through
+degree $D$ in $v$ before substituting the grid values. A monomial $v^sY^\alpha$ becomes
+$x^s(z^s y^\alpha)^r$. Thus the degree $s$ and the weight $z^s y^\alpha$ of a color are
+independent of $r$. Since $L=0$ in $A$, we can replace each integer coefficient by its
+residue in $[0,L)$ and introduce that many distinct colors of this degree and weight.
+
+For example, the coefficient of $v^2Y_0$ is $-1$. The numerator contributes this term
+directly, and a product of two terms linear in $v$ cannot have exponent vector
+$(1,0,\ldots,0)$ in $Y$. At $n=3$ we have $L=6$, so we introduce five colors of weight
+$w=z^2y_0$. On a two-cycle they contribute $5w^2=-w^2$ in our ring. The multiplicity enters
+once because the cycle makes a single choice of color.
+
+For Theorem~\ref{stmt:1.1} we use all colors. To prepare for the degree restrictions in
+\S{}\ref{sec:11}, we take $S\subseteq\{0,\ldots,D\}$ and keep the colors of degrees in
+$S$. With $f_S(x)=\sum_{s\in S}x^{-s}$ their power sums are
+\begin{equation}\label{eq:10.2}
+ \begin{aligned}
+ H_r&=\sum_{\gamma:\,s(\gamma)\in S}w(\gamma)^r
+     =\sum_{s\in S}z^{rs}[v^s]\mathcal A(v;y^r)\\
+    &=\mathbb E_{x\in\mu}\big[f_S(x)A_r(x)\big].
+ \end{aligned}
+\end{equation}
+The mean tests equality of exponents since $h>D$. We compute the middle expression by
+univariate series arithmetic after substituting $y^r$ for $Y$, so the verifier never
+constructs the list of colors. With all degrees allowed we have $H_r=A_r(1)$.
+
+\Needspace{4\baselineskip}
+\subsection{Summing over cycle types}
+\label{sec:10.2}
+
+\Needspace{5\baselineskip}
+\begin{lemma}\label{stmt:10.1}
+For each tuple $y$ and each set $S$ as above, the following sum vanishes in $A[z]/(z^{D+1})$.
+\begin{equation}\label{eq:10.3}
+ \sum_{\lambda\vdash n}\frac{L}{z_\lambda}\prod_{r=1}^n H_r^{m_r}=0,
+ \qquad m_r=b_r(\lambda).
+\end{equation}
+The sum over all extensions of any prefix $m_1,\ldots,m_j$ can be computed in polynomial time.
+\end{lemma}
+
+\begin{proof}
+A coloring fixed by a permutation is constant on each cycle. With the weight of a coloring
+defined as the product of its vertex weights, the summand counts the fixed colorings with
+weights for all permutations of type $\lambda$. In the sum over permutations each orbit of
+colorings contributes its common weight times the orbit size times the stabilizer order. The
+last two factors multiply to $L$, which vanishes in $A$.
+
+A prefix leaves $t=n-\sum_{r\le j}rm_r$ vertices. Its sum is zero if $t<0$. Otherwise it is
+\[
+ \frac{L}{t!\prod_{r\le j}r^{m_r}m_r!}
+ \left(\prod_{r\le j}H_r^{m_r}\right) U_j(t),
+ \qquad U_j(0)=1 .
+\]
+The integer quotient chooses the prescribed cycles. Among the remaining vertices the cycle
+containing the least label has some length $r>j$, with $(t-1)!/(t-r)!$ ways to list its
+other entries. Hence for $t>0$ we have
+\[
+ U_j(t)=\sum_{j<r\le t}\frac{(t-1)!}{(t-r)!} H_r U_j(t-r).
+\]
+We compute the table in increasing order of $t$ in polynomial time, forming both factorial
+quotients in the integers before reduction.
+\end{proof}
+
+\Needspace{18\baselineskip}
+\subsection{The unrestricted verifier}
+\label{sec:10.3}
+
+\begin{proof}[Proof of Theorem~\ref{stmt:1.1}, membership]
+Summing the coefficients of $P_\lambda(z,1)$ through degree $D$ gives $F_\lambda$. We use
+this same additive operation on the complete value of every edge in~\eqref{eq:10.1}
+and~\eqref{eq:10.3}, multiplying throughout by the appropriate type multiplicity
+$L/z_\lambda$. The resulting network starts with the inputs $W_\lambda$ of \S{}\ref{sec:8}.
+
+For each type, splitting over the row evaluations in~\eqref{eq:9.4} gives one row of
+Figure~\ref{fig:10.1}. With all colors allowed, $H_r=A_r(1)$, so each column contains the
+terms of~\eqref{eq:10.3} multiplied by $G(y)$ before we sum coefficients. Joining types in
+reverse prefix order gives zero. The two parts meet at edges indexed by a full type and
+tuple, so we can evaluate a node's incident edges in either part without summing over the
+other.
+
+\begin{figure}[H]
+\centering
+\scalebox{1.12}{%
+\begin{tikzpicture}[paper]
+  \fill[black!7] (0,-8) rectangle (132,8);
+  \fill[black!7] (44,-24) rectangle (88,24);
+  \fill[black!15] (44,-8) rectangle (88,8);
+  \draw[muted,line width=.4pt] (0,-24) rectangle (132,24)
+      (0,8)--(132,8) (0,-8)--(132,-8) (44,-24)--(44,24) (88,-24)--(88,24);
+  \foreach \ys/\xx in {y'/22,y/66,y''/110}{
+    \node at (\xx,33) {$\ys$};
+    \draw[guide] (\xx,-27)--(\xx,-37);
+    \node at (\xx,-44) {$0$};
+  }
+  \foreach \ls/\yy in {\lambda'/16,\lambda/0,\lambda''/-16}{
+    \node[anchor=east] at (-21,\yy) {$W_{\ls}$};
+    \draw[arrow] (-17,\yy)--(-3,\yy);
+    \foreach \ys/\xx in {y'/22,y/66,y''/110}
+      \node at (\xx,\yy) {$E_{\ls,\ys}$};
+  }
+  \node[reading] at (237,24) {At the intersection};
+  \node at (237,-1) {$\displaystyle
+    E_{\lambda,y}=\sum_{j=0}^{D}[z^j]\!\left(
+      \frac{L}{z_\lambda}G(y)\prod_{r=1}^{n}H_r^{m_r}\right)$};
+  \node at (237,-25) {$m_r=b_r(\lambda)$};
+\end{tikzpicture}%
+}
+\caption{Each cell is one edge. In the full array the shaded row sums to $W_\lambda$
+by~\eqref{eq:10.1} and the shaded column to zero by~\eqref{eq:10.3}.}
+\label{fig:10.1}
+\end{figure}
+
+To specify a node we record its stage, a type and an evaluation tuple, truncating whichever
+list is still being chosen. Prefix lengths determine which entries are present. Each entry in these lists takes $O(\log
+n)$ bits since $h$ is polynomial in $n$. Each node has at most $O(h+n)$ incident edges, so
+the copy index also takes $O(\log n)$ bits. We use fixed widths and zero padding as in
+Lemma~\ref{stmt:8.2}, checking that all specified choices are in range. A prefix of
+multiplicities leaving $t$ vertices after length $j$ admits a completion exactly when $t=0$
+or $t>j$.
+
+All calculations take polynomial time. The basis of $A$ has $h-1$ entries with coefficients
+modulo $L$, and the series in $z$ have at most $D+1$ entries. We can compute determinants
+over these rings without division~\cite{berkowitz}. To form the mean rows in~\eqref{eq:9.4} we expand $\Psi$ through degree $D$ in $z$. The powers
+of $u$ range from $-D$ to $D$, so the coefficient array has polynomial size. All series we invert have
+constant term one. The constant coordinate in $A$ now gives each remainder,
+and~\eqref{eq:8.2} gives the sign and number of copies.
+
+A signed copy therefore takes $O(n\log n)$ bits. By \S{}\ref{sec:8.2} the identity supplies
+enough floor positions for Lemma~\ref{stmt:8.2} to apply for all sufficiently large $n$. For
+the finitely many smaller orders we can compare each adjacency matrix with all its
+relabelings and accept the lexicographically least matrix in each class. This completes the
+proof.
+\end{proof}
+
+In Part I the identity permutation set the scale against which we could read smaller
+contributions. Here its integer part pays for every signed correction. The latter use
+depends on being able to find the positions, as well as on how many there are. When the
+input prescribes the allowed degrees, this distinction will matter.
+
+\clearpage
+\section{Counting graphs with a given set of allowed degrees}
+\label{sec:11}
+
+We turn to Theorem~\ref{stmt:1.3}. At the identity, specifying each graph separately would
+make its degrees easy to check, but each graph would contribute only $1/n!$ to the count.
+There would be no integer parts to absorb the carries. We will group graphs by a pattern
+that leaves some degrees undetermined, yet lets us count exactly how many graphs pass the
+tests. The number of patterns controls the length of a signed copy.
+
+\Needspace{4\baselineskip}
+\subsection{Counting edges at one end and missing edges at the other}
+\label{sec:11.1}
+
+The cases $n\le1$ and $S=\varnothing$ are immediate. For nonempty $S$ put
+\[
+ k=\max_{d\in S}\min(d,n-1-d).
+\]
+Thus $k$ measures how far the allowed degrees reach toward the middle. Complementation
+replaces every allowed degree $d$ by $n-1-d$ and leaves $k$ unchanged, so we may suppose
+$k\in S$. Call degrees at most $(n-1)/2$ low and all others high. Write $S_+$ and $S_-$ for
+the corresponding parts of $S$.
+
+For the moment we assign each vertex to the low or high side independently of the graph.
+Write $\varepsilon_v=+1$ for low and $-1$ for high. For each pair of distinct vertices, mark
+a low endpoint if the edge is present and a high endpoint if it is absent. Thus we charge a
+low vertex for each neighbor and a high vertex for each nonneighbor. Counting the marks
+gives the total cost
+\begin{equation}\label{eq:11.1}
+ \kappa_\varepsilon(G)=
+ \sum_{v\ \mathrm{low}}\deg_G(v)
+ +\sum_{v\ \mathrm{high}}(n-1-\deg_G(v)).
+\end{equation}
+Each pair contributes as follows.
+
+\begin{center}\begin{tabular}{@{}l@{\hspace{2em}}c@{\hspace{2em}}c@{}}\toprule
+Endpoints & Edge present & Edge absent\\\midrule
+Both low & $2$ & $0$\\[1pt]
+One low, one high & $1$ & $1$\\[1pt]
+Both high & $0$ & $2$\\[1pt]
+\bottomrule\end{tabular}\end{center}
+
+In a mixed pair exactly one end is marked, whether or not the edge is present. Each
+admissible graph has exactly one assignment for which every degree lies in the indicated
+part of $S$. On this assignment each vertex has at most $k$ marks, so
+$\kappa_\varepsilon(G)\le nk$.
+
+Consider the star on six vertices with $S=\{1,5\}$. Here $k=1$ and the center is high, so
+the five mixed pairs cost five in total. Adding an edge between two leaves raises the cost
+to seven, beyond the bound of six. If instead we delete a spoke from the star, the cost
+stays at five although the graph fails the degree test. The bound lets us discard some
+graphs early, provided we still test the degrees of the graphs we keep.
+
+\smallskip\noindent\textit{Bounded $k$.} We can use the marks to reduce canonization to a
+single graph of bounded degree. With $l$ low and $m$ high vertices the mixed pairs give
+$lm\le nk$, so the smaller side has at most $2k$ vertices. In a tie we call the high side
+smaller.
+
+Color each vertex by its side. Within a side, join two vertices if both ends of their pair
+are marked. Across sides, join them if the end on the smaller side is marked. Every vertex
+on the smaller side now has degree at most $k$. On the larger side a vertex has at most $k$
+neighbors of its own color and at most $2k$ of the other color.
+
+The colors tell us which pairs to complement when decoding. The star above, for example,
+becomes an edgeless graph with one high vertex. All five mixed pairs had unmarked high ends,
+so decoding restores the five spokes. The rule commutes with relabeling, hence a canonical
+form of the colored graph gives one for the original graph.
+
+We encode the colors by attaching two private leaves to each low vertex and three to each
+high vertex. The maximum degree is at most $3k+3$, so for bounded $k$ we can canonize in
+polynomial time~\cite[Theorem 4.2]{babai-luks}. The original vertices are precisely the
+nonleaves. Decoding in their canonical order gives one adjacency matrix per class, and the
+verifier accepts exactly the admissible matrices equal to their decoded forms.
+
+In the rest of the proof we take $k$ sufficiently large. All estimates hold uniformly in $n$
+and $S$ as $k$ grows. Thus a single absolute bound on $k$ will suffice for the canonization
+argument.
+
+\Needspace{4\baselineskip}
+\subsection{Summing degree tests within a pattern}
+\label{sec:11.2}
+
+For a cycle type $\lambda$ use the standard permutation of \S{}\ref{sec:9.1}. Each graph
+fixed by this permutation has constant degree $d_C$ on each cycle $C$, so it suffices to
+choose one sign $\varepsilon_C$ per cycle. For this assignment we retain all fixed graphs of
+cost at most $nk$. We keep even those that fail the degree tests, since their terms will be
+needed when we expand the tests into sums.
+
+Put $p=k/(n-1)$ and choose a block size
+\[
+ a=\max\{2,\lfloor p^{-1/3}\rfloor\}.
+\]
+We will see in \S{}\ref{sec:11.4} why it pays to use larger blocks when $p$ is small.
+
+\smallskip\noindent\textit{The strips.} Order the fixed points of the permutation with the
+low ones first, using label order within each side. Divide each side separately into blocks
+of $a$ vertices and a possible shorter final block. Each full block forms the rows of a
+rectangular strip of the adjacency matrix. Its columns are all fixed points later than that
+block in the order. Thus every full low block has a column for every high vertex still in
+the list. Each unordered pair occurs in at most one strip (see Figure~\ref{fig:12.1} for the
+identity). Outside the strips we use one bit
+per edge orbit.
+
+In each strip we record only the marks on its row vertices. These correspond to edges in
+low rows and missing edges in high rows. For a column with no recorded marks we write
+$\varnothing$, and for a single mark we write a star, leaving its row unspecified. With at
+least two marks we record the first two marked rows as one symbol $(i,j)$, where $i<j$,
+followed by the bits for rows $j+1,\ldots,a$ in order. The columns and outside bits form a
+\emph{pattern}. This determines the cost, since in particular a mixed column costs its
+height regardless of which rows are marked.
+
+\smallskip\noindent\textit{Which degrees can vary?} A singleton column contributes one edge
+to its column vertex in a low strip and $a-1$ edges in a high strip, whichever row receives
+the mark. Thus a vertex receives a fixed contribution from every earlier strip in which it
+appears as a column. Only the row degrees can vary.
+
+In a strip with $l$ singleton columns, write $u_i$ for the number assigned to row $i$. Its
+vertex has degree $c_i+\varepsilon_i u_i$, where $c_i$ is the degree it would have if none
+of the $l$ marks went to it. In Figure~\ref{fig:11.1} the second column contributes
+$(1,1,0)$ to the row sums. Adding the displayed counts $(2,1,1)$ gives $(3,2,1)$.
+
+Before we read the trailing bit, $(1,2)$ allows both $110$ and $111$. In general, $(i,j)$
+fixes the bits through row $j$ and leaves the rest free, so we can sum over completions by
+multiplication.
+
+\begin{figure}[!htbp]
+\centering
+\scalebox{1.11}{%
+\begin{tikzpicture}[paper]
+  \node[reading] at (81,43) {Marks in a low strip};
+  \node[reading] at (216,43) {One choice of counts};
+  \foreach \xx in {10,72,98,124}{
+    \fill[black!10] ({\xx-9},-10) rectangle ({\xx+9},32);
+    \node at (\xx,-48) {$\star$};
+  }
+  % These three singleton columns have their marks in distinct rows.
+  \foreach \xx in {10,72,124}
+    \draw[slate,line width=.63pt] ({\xx-9},-10) rectangle ({\xx+9},32);
+  \draw[slate,line width=.55pt] (-1,34)--(-7,34)--(-7,-12)--(-1,-12)
+     (157,34)--(163,34)--(163,-12)--(157,-12);
+  \foreach \xx/\p/\q/\r in
+    {10/1/0/0,41/1/1/0,72/0/1/0,98/1/0/0,124/0/0/1,150/0/0/0}{
+    \node at (\xx,25) {$\p$};
+    \node at (\xx,11) {$\q$};
+    \node at (\xx,-3) {$\r$};
+    \node at (\xx,-21) {$\p\q\r$};
+    \draw[guide] (\xx,-28)--(\xx,-39);
+  }
+  \foreach \i/\yy/\nmarks in {1/25/2,2/11/1,3/-3/1}
+    \node at (216,\yy) {$u_{\i}=\nmarks$};
+  \node[reading,anchor=east] at (-5,-21) {Mask};
+  \node[reading,anchor=east] at (-5,-48) {Pattern};
+  \node at (41,-48) {$(1,2)\,0$};
+  \node at (150,-48) {$\varnothing$};
+  \draw[muted,line width=.42pt] (269,41)--(269,-49);
+  \node[reading] at (327,32) {All assignments};
+  \node at (327,16) {$3^4=81$};
+  \node[reading] at (327,-8) {With these counts};
+  \node at (327,-30) {$\displaystyle\frac{4!}{2!\,1!\,1!}=12$};
+\end{tikzpicture}%
+}
+\caption{The mask $110$ gives the pair $(1,2)$ followed by the bit $0$. Each shaded column
+becomes a star. All 81 assignments of the stars have the same column sums, and the 12 with
+the indicated counts also have the same row sums. The three outlined columns form a
+permutation matrix.}
+\label{fig:11.1}
+\end{figure}
+
+\Needspace{9\baselineskip}
+\smallskip\noindent\textit{Summing within a pattern.} Fix the type and signs. For a pattern
+$P$ and functions $g_C$ of the cycle degrees with values in a common commutative ring, put
+\[
+ V_P(g)=\sum_{G\in P}\prod_C g_C(d_C(G)),
+\]
+where the sum runs over all realizations. We can evaluate this sum one strip at a time
+because the choices in each strip affect only its own rows.
+
+Write $g_i$ for the function on the one-vertex cycle of row $i$. Let $D_i(r)$ be the total
+weight from the first $i$ rows when a given set of $r$ singleton columns is assigned among
+them. Only the size of the set matters. Choosing the $j$ columns assigned to row $i$ gives
+\[
+ D_0(r)=\mathbf1_{r=0},\qquad
+ D_i(r)=\sum_{j=0}^r\binom rj g_i(c_i+\varepsilon_i j)D_{i-1}(r-j).
+\]
+We compute these values for $0\le r\le l$ in $O(a(l+1)^2)$ ring operations. Multiplying
+$D_a(l)$ over the strips and including the fixed factors for all other cycles gives
+$V_P(g)$.
+
+To rank realizations satisfying the degree tests, we take the $g_i$ to be degree indicators.
+After each singleton assignment we update the base degrees $c_i$ and apply the recurrence to
+the remaining columns to count completions. Trying the rows in order gives a lexicographic
+rank and its inverse in polynomial time.
+
+Put $E_C=S_{\varepsilon_C}$. For each pattern of cost at most $nk$ the input to
+Lemma~\ref{stmt:8.1} is
+\begin{equation}\label{eq:11.2}
+ W_P=\frac{L}{z_\lambda}V_P\big((\mathbf1_{E_C})_C\big).
+\end{equation}
+Each admissible fixed graph passes for exactly one assignment of sides and meets the cost
+bound, so the inputs sum to $L R(n,S)$ by Burnside's lemma. For these indicators the
+recurrence counts at most $a^l$ assignments in a strip. The full pattern has at most $2^N$
+realizations, so we can compute $W_P$ and check a floor position in polynomial bit time.
+
+\Needspace{5\baselineskip}
+\subsection{Carrying the cost through the determinant}
+\label{sec:11.3}
+
+The determinant in~\eqref{eq:9.3} uses all edge orbits, whereas the inputs
+in~\eqref{eq:11.2} keep only patterns of cost at most $nk$. To use the full product we let
+$t$ count the marks of \S{}\ref{sec:11.1} just as $z$ counts edge ends. In the star example
+there, adding an edge between leaves changes $t^5$ to $t^7$, beyond the cutoff of six.
+Deleting a spoke leaves $t^5$, so we still need the degree tests.
+
+On each complete edge value of the network we apply the additive map
+\[
+ \mathcal C(Q)=\sum_{i=0}^D\sum_{j=0}^{nk}[z^it^j]Q.
+\]
+This preserves every equality of sums in \S{}\ref{sec:8.1}. We take remainders after
+applying $\mathcal C$.
+
+\begingroup
+\setlength{\intextsep}{7pt plus 1pt minus 1pt}
+\begin{table}[H]
+\centering
+\caption{We track the cost within each edge until all cycles have passed their degree tests.}
+\label{tab:11.1}
+\smallskip
+\begin{tabular}{@{}l@{\hspace{1.45em}}l@{\hspace{1.45em}}l@{}}\toprule
+Operation & Data held fixed & Indices after the step\\\midrule
+Input~\eqref{eq:11.2} & --- & $\lambda,\varepsilon,P$\\[1pt]
+Split over the grid points $x_C$ & Type, sides, and pattern & $\lambda,\varepsilon,P,x$\\[1pt]
+Join the patterns & Type, sides, and $x$ & $\lambda,\varepsilon,x$\\[1pt]
+Split over $y$ by~\eqref{eq:9.4} & Type, sides, and $x$ & $\lambda,\varepsilon,x,y$\\[1pt]
+Join each pair $(\varepsilon_C,x_C)$ & Type and $y$ & $\lambda,y$\\[1pt]
+Join the cycle types by Lemma~\ref{stmt:10.1} & $y$ & $y$\\[1pt]
+\bottomrule\end{tabular}
+\end{table}
+\endgroup
+
+\Needspace{10\baselineskip}
+\smallskip\noindent\textit{Splitting the degree tests.} Suppress the common factor
+$L/z_\lambda$. In~\eqref{eq:11.2} we choose $x_C\in\mu$ independently for each cycle and
+replace its indicator by
+\[
+ g_C(d)=h^{-1}f_{E_C}(x_C)x_C^d,\qquad f_{E_C}(x)=\sum_{s\in E_C}x^{-s}.
+\]
+Summing over $x_C$ restores the indicator by~\eqref{eq:10.2}. At a prefix the unchosen
+cycles retain their indicators, so the recurrence of \S{}\ref{sec:11.2} gives the sum over
+completions.
+
+\Needspace{14\baselineskip}
+\smallskip\noindent\textit{Joining the patterns.} At fixed $x$, write
+\[
+ \Phi_\alpha=\sum_{G\ \mathrm{extending}\ \alpha}
+ z^{2|E(G)|}t^{\kappa_\varepsilon(G)}\prod_C x_C^{d_C(G)}
+\]
+for a pattern prefix $\alpha$, summing over all fixed graphs that extend it. Since the cost
+is constant on each pattern, the expression
+\[
+ \mathcal C\left(\Phi_\alpha\prod_C h^{-1}f_{E_C}(x_C)\right)
+\]
+sums $V_P(g)$ over all retained completions of $\alpha$, giving zero if there are none. We
+can therefore join the patterns in reverse prefix order.
+
+We compute $\Phi_\alpha$ by multiplying the factors for orbits and columns. For a free orbit
+we add the weights of including and omitting it, counting marks in both cases. For a decided
+orbit we use the chosen weight. An untouched column uses the product of its free factors.
+The empty symbol fixes a column, a star sums the weights of all $a$ placements, and a pair
+symbol leaves a free suffix after the decided entries.
+
+\smallskip\noindent\textit{Splitting the determinant.} A cycle of length $r$ and degree $s$
+costs $rs$ on the low side and $r(n-1)-rs$ on the high side. Put $\eta_+(r)=0$ and
+$\eta_-(r)=r(n-1)$. Both costs then have the form $\eta_\varepsilon(r)+\varepsilon rs$, so
+at the empty prefix
+\begin{equation}\label{eq:11.3}
+ \Phi_\varnothing=t^{\sum_C\eta_{\varepsilon_C}(|C|)}
+ P_\lambda\bigl(z,(x_Ct^{\varepsilon_C|C|})_C\bigr).
+\end{equation}
+We split the rows by~\eqref{eq:9.4} with this substitution, keeping the prefactor and the
+degree filters on every edge. Even a zero value after applying $\mathcal C$ can split into
+nonzero terms.
+
+A high cycle can introduce negative powers of $t$ along the way. Each $x_C$ comes with
+$z^{|C|}$ in~\eqref{eq:9.3}, so before the prefactor the absolute exponent of $t$ is at most
+the degree in $z$. Modulo $z^{D+1}$ we therefore need only powers of $t$ from $-D$ to $2D$,
+including the prefactor. This adds polynomial cost to the calculation in \S{}\ref{sec:10.3}.
+We apply the cutoff only after multiplying all the factors of an edge.
+
+\smallskip\noindent\textit{Joining the cycles.} At fixed $y$ the factors in~\eqref{eq:10.1}
+separate. Summing over the side and grid point of one cycle of length $r$ gives,
+by~\eqref{eq:10.2},
+\[
+ \begin{aligned}
+ &\sum_{\varepsilon=\pm1}t^{\eta_\varepsilon(r)}
+   \mathbb E_{x\in\mu}\big[f_{S_\varepsilon}(x)A_r(xt^{\varepsilon r})\big]\\
+ &\qquad=\sum_{s\in S} t^{r\min(s,n-1-s)}z^{rs}[v^s]\mathcal A(v;y^r).
+ \end{aligned}
+\]
+Replacing one cycle factor at a time computes every partial sum. Each resulting factor has
+cost between zero and $rk$. Once all cycles have been joined, the product has cost at most
+$nk$, so summing its cost coefficients amounts to setting $t=1$. This gives $H_r$ for each
+cycle of length $r$, and the type join at fixed $y$ gives zero by Lemma~\ref{stmt:10.1}.
+
+\Needspace{4\baselineskip}
+\subsection{The space saved by the patterns}
+\label{sec:11.4}
+
+To compare the length of a signed copy with the space in the floor positions, we measure
+both in terms of the entropy of choosing $x$ edges and $y$ nonedges. For $x,y>0$ put
+\[
+ \mathcal H(x,y)=x\log\frac{x+y}{x}+y\log\frac{x+y}{y}.
+\]
+This function is homogeneous of degree one. It increases in each argument, since its
+derivative in $x$ is $\log(1+y/x)$ and the other derivative follows by symmetry. For
+integral $x,y$ we have
+\[
+ \mathcal H(x,y)-\log(x+y+1)\le\log\binom{x+y}{x}\le\mathcal H(x,y).
+\]
+Indeed, in $x+y$ independent trials of success probability $x/(x+y)$, the probability of
+exactly $x$ successes is $\binom{x+y}{x}2^{-\mathcal H(x,y)}$. As a largest term in the
+distribution it lies between $1/(x+y+1)$ and one.
+
+Our reference value is $B=\mathcal H(M,N-M)$, where $M=nk/2=Np$ is half the cost bound. At
+the identity with all vertices on the low side, every graph with $\lfloor M\rfloor$ edges
+meets the bound. A fixed-length code distinguishing these graphs before the degree tests
+needs $B-O(\log n)$ bits, more than the floor positions can hold for large $k$
+(Proposition~\ref{stmt:12.2}). By encoding patterns we save a fixed fraction of $B$, while
+\S{}\ref{sec:12} preserves asymptotically all of it. We use the uniform estimates
+\begin{equation}\label{eq:11.4}
+ B=\Theta(nk\log a),\qquad n\log n=o(B)\quad(k\to\infty).
+\end{equation}
+The first term in $B$ is $M\log(1/p)$, the second at most $M\log e$ by $\log(1+x)\le x\log
+e$ for $x\ge0$. Our block size gives $\log a=\Theta(\log(1/p))$ throughout $0<p\le1/2$. Also
+$\log n\le1+\log k+3\log(a+1)$, which gives the second estimate on division by $k\log a$.
+
+\Needspace{5\baselineskip}
+\begin{lemma}\label{stmt:11.1}
+Put $\theta=23/24$. For every type and side assignment, the number of retained patterns is
+at most $2^{12n+\theta B}$. A signed copy has a unique code of length at most $\theta
+B+O(n\log n)$ bits, with polynomial-time validation and sign computation.
+\end{lemma}
+
+\begin{proof}
+For this estimate we count half the cost, so an edge with two low endpoints contributes one.
+Let $Q(t)$ sum $t^{\kappa_\varepsilon(G)/2}$ once per pattern before we impose the cost
+bound. For a strip column, $Z_a(t)=(1+t)^a-(a-1)t$ counts the singleton just once. Since a
+mixed column has cost $a$ for every choice, the factors of $Q$ are as follows.
+
+\begin{center}\begin{tabular}{@{}l@{\hspace{2em}}c@{\hspace{2em}}c@{}}\toprule
+Positions & Same side & Mixed\\\midrule
+Strip column & $Z_a(t)$ & $Z_a(1)t^{a/2}$\\[1pt]
+Outside orbit of size $r$ & $1+t^r$ & $2t^{r/2}$\\[1pt]
+\bottomrule\end{tabular}\end{center}
+
+At $t_0=M/(N-M)=p/(1-p)$ the generating function for unrestricted edge sets satisfies
+$t_0^{-M}(1+t_0)^N=2^B$. To save a fraction $1-\theta$ of the bits, we evaluate $Q$ at
+$t_1=t_0^\theta\ge t_0$ and compare each factor on $r$ positions with $(1+t_0)^{r\theta}$.
+Merging the $a$ singleton masks reduces their combined weight from $at_1$ to $t_1$. For
+$a\ge3$ this saving lets us bound the entire nonconstant part $Z_a(t_1)-1$ by $a\theta t_0$.
+
+\smallskip\noindent\textit{Columns.} Our block size gives $1/t_0<1/p<(a+1)^3$. Raising to
+the power $1/24$ turns the cube into an eighth root, whose tangent at one gives a convenient
+linear bound,
+\[
+ \frac{t_1}{t_0}=t_0^{-1/24}\le(a+1)^{1/8}\le1+a/8.
+\]
+This bound will let us pay for the larger masks as well. We claim that
+\begin{equation}\label{eq:11.5}
+ Z_a(t_1)\le(1+t_0)^{a\theta},\qquad
+ Z_a(1)t_1^{a/2}\le(1+t_0)^{a\theta}.
+\end{equation}
+
+For $a\ge3$, we have $p\le a^{-3}$, so $t_0\le2/a^3$ and $t_1\le(2+a/4)/a^3\le a^{-2}$. The
+mixed factor is at most $(2\sqrt{t_1})^a\le1$. In $Z_a(t_1)$ the terms of degree at least
+two sum to at most $(at_1)^2\sum_{j\ge2}1/j!\le t_1$. Since $2+a/4\le a\theta$ for $a\ge3$,
+we get
+\[
+ Z_a(t_1)\le1+2t_1\le1+a\theta t_0\le(1+t_0)^{a\theta}.
+\]
+
+For $a=2$ there are only three patterns. Here $t_1\le5t_0/4$ and $t_1^2\le
+t_0^{3/2}\le(t_0+t_0^2)/2$, since $0<t_0\le1$. Hence
+\[
+ 3t_1\le1+t_1+t_1^2\le(1+t_0)(1+3t_0/4)\le(1+t_0)^{2\theta}.
+\]
+The first inequality follows from $(1-t_1)^2\ge0$. For the last, the concave function
+$(1+t)^{11/12}$ lies above its chord on $[0,1]$, whose slope $2^{11/12}-1$ exceeds $3/4$.
+
+\smallskip\noindent\textit{Outside the strips.} For $r\ge2$ we have $r\theta\ge1$, giving
+\[
+ 2t_1^{r/2}\le1+t_1^r=1+t_0^{r\theta}\le(1+t_0)^{r\theta}.
+\]
+The remaining single positions lie within blocks, run from short blocks to later vertices,
+or join the two points of a transposition. There are at most $4na$ of them, since there are
+at most two short blocks. Each contributes at most $1+t_1$, using $2\sqrt{t_1}\le1+t_1$ for
+mixed pairs. Since $at_1\le2$ in both ranges, these factors together contribute at most
+$(1+t_1)^{4na}\le e^{8n}\le2^{12n}$.
+
+Each retained pattern has cost at most $2M$ and therefore contributes at least $t_1^M$ to
+$Q(t_1)$. Multiplying the bounds over all positions, we find that the number
+$q_{\lambda,\varepsilon}$ of retained patterns satisfies
+\begin{equation}\label{eq:11.6}
+ q_{\lambda,\varepsilon}\le t_1^{-M}Q(t_1)
+ \le 2^{12n}\big(t_0^{-M}(1+t_0)^N\big)^\theta
+ =2^{12n+\theta B}.
+\end{equation}
+
+\smallskip\noindent\textit{Encoding a copy.} To count retained completions of a prefix we substitute $t^2$ for $t$ in the table,
+restoring the full cost of \S{}\ref{sec:11.3}. An untouched column uses its whole factor.
+Here we count patterns, so a star contributes once even though the sum over realizations in
+\S{}\ref{sec:11.3} includes all $a$ placements. After the symbol $(i,j)$ we multiply the cost weights of the decided entries by the factors
+for the free bits, as in \S{}\ref{sec:11.3}. Summing the coefficients through degree $nk$
+gives the count. The degree is at most $D$ and the coefficient sum is at most $2^N$.
+
+These counts give lexicographic ranks and their inverses by successive choices. For
+$q_{\lambda,\varepsilon}>0$ patterns we use the bit length of $q_{\lambda,\varepsilon}-1$
+(zero bits for one pattern). During the split over $x$ we store the rank of the pattern.
+During the join we store the prefix depth and the rank of its first retained completion.
+To validate this code we recover that pattern, truncate it at the specified depth, and
+check that its rank is the first for this prefix. We omit exactly the nonempty prefixes
+with no retained completions. As in \S{}\ref{sec:8.2}, we keep branches even when their
+contributions cancel. The root needs no rank and remains even if all patterns exceed the
+cost bound.
+
+Besides the fixed data in Table~\ref{tab:11.1} we record the stage and the current
+prefixes. From these $O(n\log n)$ bits we compute the cost coefficients. At the start of a
+column there are $2+\binom a2$ symbols, and each cycle join has $2h$ choices. Thus the
+number of incident edges is polynomial and the copy index costs $O(\log n)$ bits. We check
+the fields and zero padding and compute the sign from the incident remainders as in
+\S{}\ref{sec:10.3}. The length bound follows from~\eqref{eq:11.6}.
+\end{proof}
+
+\Needspace{6\baselineskip}
+\section{Finding the witnesses inside the integer parts}
+\label{sec:12}
+
+We read a binary word as the rank of a labeled graph with a given number of edges. Its
+degrees may lie far outside the allowed set. To adjust them reversibly we save the original
+degree vector. The first few strips at the identity provide room for this vector even after
+division by $n!$.
+
+\Needspace{4\baselineskip}
+\subsection{Storing a graph and a degree vector}
+\label{sec:12.1}
+
+We prescribe degree $k$ at vertices $1,\ldots,n-1$. If $nk$ is even, we give vertex $n$
+degree $d_*=k$ as well. Otherwise $n$ and $k$ are odd, so some vertex must have even degree.
+We take the least even degree in $S$ for $d_*$. If there is none, the answer is zero. With
+the sides prescribed by these degrees, vertex $n$ comes last in the strip order whether it
+is low or high.
+
+\Needspace{9\baselineskip}
+\smallskip\noindent\textit{The initial rows.} We use the first $s$ vertices as rows and
+reserve the $T=n-1-s$ middle vertices for the graph. In each initial block we will be able
+to permute the $a$ rows independently on $\lfloor k/2\rfloor$ disjoint groups of singleton
+columns. To leave room for $T$ base-$n$ digits after division by $L=n!$, we choose the least
+multiple $s$ of $a$ for which
+\begin{equation}\label{eq:12.1}
+ (a!)^{(s/a)\lfloor k/2\rfloor}\ge L n^T.
+\end{equation}
+Pairing the factors of $a!$ in opposite orders gives $(a!)^2\ge a^a$. Even with $n$ in place
+of $T$ on the right, $O(n\log n/(k\log a))$ rows therefore suffice. Rounding up to a
+multiple of $a$ adds fewer than $a$ rows and preserves this bound since $ak\le n-1$ and
+$\log a\le\log n$. By~\eqref{eq:11.4},
+\[
+ s/n=O(n\log n/B)=o(1).
+\]
+
+We leave the initial vertices independent and join vertex $n$ to all of them if it is high
+and to none otherwise. With $\delta$ the indicator that it is high, each initial row still
+needs $q=k-\delta$ neighbors, and vertex $n$ needs $d_*-s\delta$. Both numbers lie in
+$[0,T]$ for large $k$. Indeed a low last vertex needs at most $k$, while a high one has
+$d_*>(n-1)/2>s$ and $d_*-s\le T$.
+
+Reading the middle labels cyclically, we give each initial row in turn the next $q$ labels
+as neighbors and then give vertex $n$ the next $d_*-s\delta$ labels (Figure~\ref{fig:12.1}). The numbers $\ell_i$ of
+neighbors thus assigned to the middle vertices differ by at most one. So do the remaining
+targets $\beta_i=k-\ell_i$. They lie in $[0,T-1]$ since $\ell_i\le(sk+n)/T+1=o(k)$ and
+$k\le(n-1)/2$. Their sum is even, since each prescribed edge removes two units from the
+degree sum.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[paper]
+  % At the identity the initial rows are full blocks.  Only the strict
+  % upper triangle is used.  The last column belongs to vertex n.
+  \node[reading] at (25,12) {Initial};
+  \node[reading] at (98,12) {Middle};
+  \node at (155,12) {$n$};
+  \node[reading,anchor=east] at (-7,-25) {Initial};
+  \node[reading,anchor=east] at (43,-96) {Middle};
+  \fill[black!7] (50,0) rectangle (146,-50);
+  \fill[black!17] (50,0) rectangle (146,-25);
+  \draw[black!50,line width=.45pt]
+    (0,0) -- (164,0) -- (164,-146) -- (146,-146) -- cycle
+    (50,0)--(50,-50)--(164,-50)
+    (146,0)--(146,-146)
+    (25,-25)--(164,-25);
+  \draw[slate,line width=.67pt] (25,0) rectangle (164,-25)
+    (50,-25) rectangle (164,-50);
+  \node at (16,-8) {$0$};
+  \node at (37.5,-13) {$0$};
+  \node at (42,-33) {$0$};
+  \node at (155,-13) {$\delta$};
+  \node at (155,-38) {$\delta$};
+  \node[reading] at (98,-13) {First strip};
+  \node[reading] at (98,-38) {Next strip};
+  \node at (115,-81) {\large $H$};
+  \node[reading,rotate=90] at (155,-98) {Prescribed};
+  % A local cyclic assignment, shown before and after a single exchange.
+  \begin{scope}[xshift=227pt]
+    \node[reading] at (72,12) {One block of two rows};
+    \foreach \x/\name in {12/A,36/B,60/C,84/D,108/E,132/F}
+      \node at (\x,-6) {$\name$};
+    \foreach \y in {-16,-88}{
+      \begin{scope}[yshift=\y pt]
+        \foreach \x in {48,96} \fill[black!14] (\x,0) rectangle ++(24,-36);
+        \draw[black!50,line width=.44pt] (0,0) rectangle (144,-36)
+          (0,-18)--(144,-18);
+        \foreach \x in {24,48,72,96,120} \draw[black!50,line width=.44pt] (\x,0)--(\x,-36);
+      \end{scope}
+    }
+    \foreach \x/\u/\v/\w/\r in {12/1/1/1/1,36/1/1/1/1,60/1/0/0/1,
+                                84/1/0/1/0,108/0/1/1/0,132/0/1/0/1}{
+      \node at (\x,-25) {$\u$};
+      \node at (\x,-43) {$\v$};
+      \node at (\x,-97) {$\w$};
+      \node at (\x,-115) {$\r$};
+    }
+    \draw[arrow] (31,-58)--(31,-82);
+    \node[reading,anchor=west] at (39,-70) {Swap rows in $C$ and $E$};
+    \foreach \x in {12,36} \node at (\x,-138) {$(1,2)$};
+    \foreach \x in {60,84,108,132} \node at (\x,-138) {$\star$};
+    \node[reading,anchor=east] at (-6,-138) {Pattern};
+  \end{scope}
+\end{tikzpicture}
+\caption{The outlines at left trace two strips of the adjacency matrix. Permuting marks
+within the shaded part of either strip leaves $H$ untouched. At right, two rows take
+$A,B,C,D$ and then $E,F,A,B$ in cyclic order. Swapping the rows in columns $C$ and $E$
+preserves both row sums, all column sums, and the pattern.}
+\label{fig:12.1}
+\end{figure}
+
+\smallskip\noindent\textit{Permuting the singletons.} Each initial block reads $aq$
+consecutive labels. At most $\max(0,aq-T)$ distinct labels occur more than once. Hence each
+row has at least
+\[
+ q-\max(0,aq-T)=\min\{q,T-(a-1)q\}\ge\lfloor k/2\rfloor
+\]
+singleton columns. Indeed $(a-1)k\le(n-1)/2$ for $a=2$ by the bound on $k$, and for $a\ge3$
+by $a^3k\le n-1$ from \S{}\ref{sec:11.2}. Also $T\ge3(n-1)/4$ for large $k$. We form
+$\lfloor k/2\rfloor$ disjoint groups of columns, taking one singleton from each row per
+group. In each group we can assign the $a$ marks bijectively to the $a$ rows in any order. This
+preserves all row and column sums, hence all degrees, and leaves the pattern unchanged. For
+example, permuting the marks in columns 1, 3, and 5 of Figure~\ref{fig:11.1} gives $3!=6$ of
+the 12 realizations with the displayed counts.
+
+\Needspace{8\baselineskip}
+\smallskip\noindent\textit{The floor position.} Given a middle graph $H$ with degrees
+$\beta_i$, we adjoin the prescribed edges to obtain a passing realization of a pattern $P$.
+Each vertex contributes at most $k$ marks, so the cost is at most $nk$ and we retain $P$
+in~\eqref{eq:11.2}. We separate the choices of rows for the stars into two groups, those in
+the initial strips and those in all later strips. Each strip affects only its own row
+degrees (\S{}\ref{sec:11.2}), so the passing assignments form a Cartesian product. Write
+$A_P$ and $B_P$ for the numbers of passing choices in the two groups, respectively.
+
+At the identity $z_\lambda=L$, so~\eqref{eq:11.2} gives $W_P=A_P B_P$. The permutations
+in~\eqref{eq:12.1} act entirely within the initial strips, giving $A_P\ge Ln^T$.
+Consequently
+\[
+ \lfloor W_P/L\rfloor\ge n^T B_P.
+\]
+We use the recurrence of \S{}\ref{sec:11.2} to rank the later assignment among the $B_P$
+passing choices, starting at zero. Within the pattern $P$, the rank $r$ encodes $H$. We
+reserve a block of $n^T$ positions for each rank and use the offset $0\le j<n^T$ to encode
+the $T$ base-$n$ digits. The resulting position is $n^T r+j$.
+
+Division with remainder recovers $r$ and $j$. After checking the type, sides, and rank
+range, we unrank the later assignment and restrict to the middle vertices. This recovers
+every edge of $H$, since each star in an initial strip touches an initial vertex. Some later
+assignments may change a prescribed edge at vertex $n$. Their ranks simply leave unused
+positions, which we detect by repeating the forward map in Lemma~\ref{stmt:12.1}.
+
+\Needspace{9\baselineskip}
+\subsection{Transferring degrees by reflection}
+\label{sec:12.2}
+
+\Needspace{5\baselineskip}
+\begin{lemma}\label{stmt:12.1}
+Put $M_T=\tfrac12\sum_i\beta_i$. There is a polynomial-time injection from all labeled
+$M_T$-edge graphs on the middle vertices into the floor positions of \S{}\ref{sec:12.1}. Its
+image can be recognized and the injection inverted in polynomial time.
+\end{lemma}
+
+\begin{proof}
+We save the starting degrees in label order as the $T$ base-$n$ digits. Whenever the current
+degrees $d_i$ differ from the targets, we choose the least label $u$ with $d_u>\beta_u$ and
+the least label $v$ with $d_v<\beta_v$. Both exist because the sums agree. We can settle at
+least one of these vertices by transferring
+\[
+ c=\min\{d_u-\beta_u,\beta_v-d_v\}
+\]
+units of degree from $u$ to $v$. Since the targets differ by at most one, $d_u-d_v\ge 2c-1\ge c$.
+
+\Needspace{7\baselineskip}
+In label order, list the vertices other than $u,v$ adjacent to exactly one of them. Write
+$+$ for adjacency to $u$ and $-$ for adjacency to $v$. The sum of the signs is $d_u-d_v$, so
+the walk of partial sums must reach $c$. We exchange the adjacencies of $u$ and $v$ up to
+and including its first visit to $c$. This reverses the signs in that prefix, transferring
+$c$ units while preserving all other degrees and the ordered list of exclusive neighbors.
+The reflected walk first reaches $-c$ at the same position, which identifies the inverse
+move (Figure~\ref{fig:12.2}).
+
+\begin{figure}[!htbp]
+\centering
+\scalebox{1.12}{%
+\begin{tikzpicture}[paper]
+  \foreach \shift in {0,183}{
+    \begin{scope}[xshift=\shift pt]
+      \draw[black!35,line width=.45pt] (-4,0)--(136,0);
+      \draw[black!55,dashed,line width=.45pt] (66,-33)--(66,35);
+      \node[anchor=east] at (-7,0) {$0$};
+    \end{scope}
+  }
+  \draw[line width=1.08pt] (0,0)--(22,-14)--(44,0)--(66,14);
+  \draw[line width=.75pt] (66,14)--(88,0)--(110,14)--(132,28);
+  \draw[line width=1.08pt] (183,0)--(205,14)--(227,0)--(249,-14);
+  \draw[line width=.75pt] (249,-14)--(271,-28)--(293,-14)--(315,0);
+  \foreach \x/\y in {0/0,22/-14,44/0,88/0,110/14,132/28,183/0,205/14,227/0,271/-28,293/-14,315/0}
+     \fill[ink] (\x,\y) circle (1.45pt);
+  \foreach \x/\y in {66/14,249/-14}
+     \draw[line width=.85pt,fill=white] (\x,\y) circle (2.65pt);
+  \node[fill=white,inner sep=1.6pt] at (66,26) {$+1$};
+  \node[fill=white,inner sep=1.6pt] at (249,-27) {$-1$};
+  \foreach \i/\sign in {0/-,1/+,2/+,3/-,4/+,5/+,6/+,7/-,8/-,9/-,10/+,11/+}
+    \node at ({11+22*\i+51*floor(\i/6)},45) {$\sign$};
+  \draw[edge] (144,8)--(161,8);
+\end{tikzpicture}%
+}
+\caption{For $c=1$ the first three signs $-,+,+$ become $+,-,-$. The remaining signs stay
+fixed, so the rest of the walk moves down by two. The first visit to $-1$ on the right
+identifies the prefix to reflect back.}
+\label{fig:12.2}
+\end{figure}
+
+\Needspace{7\baselineskip}
+Each transfer brings at least one vertex permanently to its target. After at most $T-1$
+transfers we can store the resulting graph with the saved digits as in \S{}\ref{sec:12.1}.
+
+For inversion we first recover the graph and digits, checking that the digits lie in
+$[0,T-1]$ and sum to $2M_T$. The digits and targets determine the transfers $(u,v,c)$ by
+degree updates alone. We undo them in reverse order using the first visits to $-c$. We check
+that each visit exists, that the recovered graph has the recorded degrees, and that the
+forward map returns the given position.
+\end{proof}
+
+\Needspace{4\baselineskip}
+\subsection{Comparing the two lengths}
+\label{sec:12.3}
+
+\begin{proof}[Proof of Theorem~\ref{stmt:1.3}]
+Put $N_T=\binom T2$ and $b=\lfloor\log\binom{N_T}{M_T}\rfloor$. We read a $b$-bit word as a
+rank among the $M_T$-edge graphs and apply Lemma~\ref{stmt:12.1}. Binomial coefficients
+count completions of each prefix of the edge list, so ranking and its inverse take
+polynomial time. On inversion we also check that the recovered rank is below $2^b$.
+
+At each middle vertex we have used $\ell_i$ neighbors and $s+1-\ell_i$ nonneighbors outside
+the middle graph. As fractions of $k$ and $n-1-k$, respectively, both losses are
+$O(s/n+1/k)=O(n\log n/B)$ by the bound on $\ell_i$ and~\eqref{eq:11.4}. The fraction of
+vertices lost satisfies the same estimate. Summing the remaining numbers of neighbors and
+nonneighbors and halving gives
+\[
+ \min\left\{\frac{M_T}{M},\frac{N_T-M_T}{N-M}\right\}
+ \ge 1-O(n\log n/B).
+\]
+By monotonicity and homogeneity of $\mathcal H$ and the binomial estimate of \S{}\ref{sec:11.4},
+\begin{equation}\label{eq:12.2}
+ b\ge\mathcal H(M_T,N_T-M_T)-O(\log n)\ge B-O(n\log n).
+\end{equation}
+
+By Lemma~\ref{stmt:11.1} each signed copy needs at most $\theta B+O(n\log n)$ bits. Since
+$\theta<1$ and $n\log n=o(B)$, the codes fit for all sufficiently large $k$, uniformly in
+$n$ and $S$. Padding to length $b$ and applying Lemma~\ref{stmt:8.2} to~\eqref{eq:11.2}
+gives exactly $R(n,S)$ accepting witnesses.
+
+For smaller $k$ we use the canonization verifier of \S{}\ref{sec:11.1}. The existence of an
+absolute cutoff suffices, since it bounds the exponent in that algorithm by a constant and
+lets us pad both branches with zeros to a common polynomial witness length.
+\end{proof}
+
+\Needspace{9\baselineskip}
+\begin{remark}[Choosing the verifier]
+We can choose between the two verifiers from $n$ and $S$ alone, without knowing the cutoff.
+
+After the elementary cases and complementation in \S{}\ref{sec:11.1}, we use canonization
+for $n<4$ or $k=0$. Otherwise we apply the parity test in \S{}\ref{sec:12.1} and search for
+the least multiple $s$ of $a$ satisfying~\eqref{eq:12.1} with $T\ge1$. We check that the
+prescribed row lengths are feasible, that each initial row has at least $\lfloor k/2\rfloor$
+singleton columns in its block, and that the targets lie in $[0,T-1]$, differ by at most
+one, and have even sum. If the search or any of these checks fails, we use canonization.
+
+When the checks succeed, let $w$ be the total padded width of all fields of a signed copy
+except the pattern rank. We reserve $n$ entries each for the type, sides, and $x$, and $n+1$
+for $y$. The entries, stage, prefix depths, and copy index each have polynomially many
+possible values, so $w=O(n\log n)$.
+
+We use the carry verifier when $b\ge w$ and the bound in~\eqref{eq:11.6} fits in the
+remaining space, that is, $2^{12n+\theta B}\le 2^{b-w}$. We can test this by integer
+arithmetic even when $M=nk/2$ is a half-integer. Since $2^{2B}=(1+t_0)^{2N}t_0^{-nk}$ and
+$\theta=23/24$, raising both sides to the power $48$ gives
+\[
+ 2^{576n}\big((1+t_0)^{2N}t_0^{-nk}\big)^{23}\le 2^{48(b-w)}.
+\]
+Clearing denominators leaves integers of polynomial bit length. We reserve $b-w$ bits for
+the rank, validate it using the exact completion counts, and require zero padding in unused
+fields.
+
+If the comparison fails, we use canonization. By~\eqref{eq:11.4} and~\eqref{eq:12.2}, $b-w\ge B-O(n\log n)$
+exceeds $12n+\theta B$ for all sufficiently large $k$, so canonization occurs only at
+bounded $k$.
+\end{remark}
+
+\Needspace{36\baselineskip}
+\subsection{How much space is available?}
+\label{sec:12.4}
+
+The next upper bound is not needed for Theorem~\ref{stmt:1.3}. It explains why the encoding
+in \S{}\ref{sec:11.4} groups graphs into patterns.
+
+\begin{proposition}[available floor positions]\label{stmt:12.2}
+For nonempty $S$ with $k>0$, let $J_{\mathrm{floor}}$ count the floor positions over all
+types, sides, and retained patterns in~\eqref{eq:11.2}. Then
+\[
+ J_{\mathrm{floor}}\le R(n,S)\le \frac{2^n}{n!}\prod_{j=0}^{n-1}(2^{B/n}+j)
+ \le \frac{2^{B+n}}{n!}\exp(N2^{-B/n}).
+\]
+As $k$ grows through instances passing the parity check of \S{}\ref{sec:12.1},
+\[
+ B-O(n\log n)\le b\le\log J_{\mathrm{floor}}\le\log R(n,S)
+ \le B-\log(n!)+n+o(1).
+\]
+\end{proposition}
+
+\begin{proof}
+Summing $\lfloor W_P/L\rfloor\le W_P/L$ gives the first inequality. To bound $R(n,S)$,
+consider a permutation of type $\lambda$ with $\ell=\ell(\lambda)$ cycles. Fix the sides and
+choose one representative per cycle. If $K$ counts the marks at these representatives, give
+the fixed graph weight $t_0^{K/2}$, where $t_0=p/(1-p)$.
+
+Every orbit of pairs between cycles meets both representatives. Within a cycle each orbit
+meets its representative twice, except for the orbit of antipodal pairs in an even cycle.
+Each ordinary orbit therefore uses at least two of the $\ell(n-1)$ incidences at the
+representatives, so there are at most $\ell(n-1)/2$ such orbits. For endpoints on the same
+side, one choice marks at least two incidences and the other marks none. On opposite sides
+either choice marks at least one. In both cases the weights of the two choices sum to at
+most $1+t_0$, since $2\sqrt{t_0}\le1+t_0$.
+
+Each even cycle contributes one exceptional orbit, so there are at most $n-\ell$ of them.
+Each contributes a factor of at most two. An admissible graph with the prescribed sides has
+$K\le\ell k$, so it weighs at least $t_0^{\ell k/2}$. Including all $2^\ell$ choices of
+sides bounds the number of admissible fixed graphs by
+\[
+ 2^\ell 2^{n-\ell} t_0^{-\ell k/2}(1+t_0)^{\ell(n-1)/2}=2^n 2^{\ell B/n}.
+\]
+
+Inserting a new label into a permutation on $j$ labels either starts a cycle or places it
+after one of the $j$ existing labels in its cycle. Summing over permutations thus gives the
+product in the statement after division by $n!$. Factoring out $2^{B/n}$ from each factor
+and using $1+x\le\exp(x)$ gives the exponential bound.
+
+By~\eqref{eq:11.4}, $N2^{-B/n}=o(1)$. The lower bounds follow from~\eqref{eq:12.2} and the
+injection of all $2^b$ words into the floor positions.
+\end{proof}
+
+\Needspace{11\baselineskip}
+\smallskip\noindent\textit{Why group the graphs?} At the identity with all vertices on the low side, the cost is twice the number of edges. A
+separate code for every graph meeting the cost bound must therefore distinguish at least
+$\binom{N}{\lfloor M\rfloor}$ possibilities. By the binomial estimate in \S{}\ref{sec:11.4},
+\[
+ \log\binom{N}{\lfloor M\rfloor}=B-O(\log n).
+\]
+Indeed, rounding $M$ down changes $\mathcal H(M,N-M)$ by at most $\log N$, since its
+derivative with respect to $M$ is $\log((N-M)/M)$ on this interval. For large $k$, the
+$\log(n!)$ term in Proposition~\ref{stmt:12.2} makes these graphs more numerous than all the
+floor positions combined. A pattern lets us count many realizations with a single code.
+
+\clearpage
+\section{Further questions}
+\label{sec:13}
+
+\smallskip\noindent\textit{How large must the graphs be?} The gap between the $\log^2\ell$
+threshold of \S{}\ref{sec:1.2} and the $\ell^{O(\xi r^2)}$ bound of \S{}\ref{sec:7} comes in
+part from using padding twice. Could we reduce the query orders by recovering the table of
+gcd sums directly from ordinary graph counts, bypassing $F(N,C)$?
+
+\smallskip\noindent\textit{Regular graphs.} Excluding just degree zero preserves
+completeness by Corollary~\ref{stmt:1.5}. What happens when only one degree is allowed? With
+$n$ and $k$ in unary, is counting unlabeled $k$-regular graphs $\#\mathrm P_1$-hard under
+polynomial-time nonadaptive reductions?
+
+\smallskip\noindent\textit{Prescribing a degree multiset.} Suppose the input gives the
+degree multiplicities $m_0,\ldots,m_{n-1}$ with $\sum_d m_d=n$. Does counting unlabeled
+graphs with these multiplicities belong to $\#\mathrm P$? In Theorem~\ref{stmt:1.3} each
+cycle can test its degree independently. Prescribing the multiplicities links those tests
+across cycles. It also removes the freedom in \S{}\ref{sec:12} to choose one nearly regular
+degree sequence as a source of witnesses.
+
+\smallskip\noindent\textit{Which other actions admit the two arguments?} For directed graphs
+without loops the edges between cycles of lengths $a,b$ form $2\gcd(a,b)$ orbits, and the
+edges within a cycle of length $a$ form $a-1$ orbits. The arithmetic recording intersections
+therefore survives a change of action. For uniform hypergraphs, can we both recover
+incidence data from the counts and pass from fixed hypergraphs to weighted colorings by
+identities whose individual terms have short descriptions?
+
+\appendix
+\Needspace{6\baselineskip}
+\section{Two weighted counts of derangements}
+\label{sec:A}
+
+Adding fixed points in \S{}\ref{sec:3} let us separate the contributions of permutations
+with different numbers of cycles. If the query already specifies that number, the hardness
+argument survives even when fixed points are forbidden.
+
+Let $\mathcal D_{v,c}$ be the permutations of $[v]$ without fixed points and with exactly
+$c$ cycles. Put
+\[
+ D_{v,c}=\sum_{\sigma\in\mathcal D_{v,c}}2^{e(\sigma)},\qquad
+ Z_{v,c}=\sum_{\sigma\in\mathcal D_{v,c}}2^{G(\sigma)} .
+\]
+Both functions are $\#\mathrm P_1$-complete under $\le_{\mathrm{tt}}^p$. For membership, a
+witness gives the permutation in a unique encoding and one bit for every eligible edge
+orbit. All orbits are eligible for $D$, while for $Z$ we use only those joining different
+cycles. Thus for $Z$ the gcd sums between distinct cycles alone suffice for hardness.
+
+For hardness we can begin with the second application of padding in \S{}\ref{sec:4.2}, using
+$D_{N,C}/N!$ or $Z_{N,C}/N!$ in place of $F(N,C)$. We now require exactly $C$ parts, all of
+size at least two. Removing or restoring copies of $M\ge2$ preserves the size restriction
+and changes the number of parts along with the number of slots. Since every target
+in~\eqref{eq:4.3} already has exactly $K$ parts, all even and hence at least two, the proof
+for $D$ goes through unchanged.
+
+For $Z$ we replace $e$ by $G$ and $E_M(k)$ by $M\binom k2$. The cross-orbit case of
+Lemma~\ref{stmt:2.2} gives~\eqref{eq:2.6} directly. In \S{}\ref{sec:4.2} we omit the factor
+$2^{-V/2}$ because the exponent already counts only cross orbits. Both tables therefore
+supply~\eqref{eq:4.1}, and hardness follows from \S{}\S{}\ref{sec:5}--\ref{sec:6}.
+
+\clearpage
+\Needspace{6\baselineskip}
+\section{The Lean formalization}
+\label{sec:B}
+
+To compare a statement with its Lean proof, start with the declaration listed in
+Table~\ref{tab:B.1}. For example, Lemma~\ref{stmt:2.2} gives two bounds.
+In \leaninline{ResidualLoss.lean}, \leaninline{residual\_loss} bounds the loss for all edge orbits.
+The second declaration, \leaninline{residual\_cross\_loss}, does so for orbits between distinct
+cycles. Both allow singleton parts and vacant slots.
+
+\smallskip\noindent\textit{Definitions.} \leaninline{Specification.lean} defines the objects and complexity classes. In the namespace \leaninline{UnlabelledGraphs}, the relation \leaninline{isomorphism n} identifies two simple graphs on \leaninline{Fin n} precisely when they are isomorphic. The sequence counts the elements of this quotient.
+
+\par\smallskip\noindent\hspace{1.25em}\begin{minipage}{0.961\linewidth}\footnotesize\ttfamily\raggedright
+noncomputable~def~u~(n~:~$\mathbb N$)~:~$\mathbb N$~:=~Nat.card~(Quotient~(isomorphism~n))\par
+\smallskip
+abbrev~SharpP${}_{1}$~:=~SharpP~encUnary\par
+\smallskip
+def~FP${}_{1}$~:~Set~($\mathbb N$~$\to$~$\mathbb
+N$)~:=~\{f~$\mid$~ComputableInPolyTime~f~encUnary~encNat\}\par
+\end{minipage}\par\smallskip
+
+The encoding \leaninline{encUnary} represents $n$ by $n$ ones, while \leaninline{encNat}
+represents an integer by its binary digits. Thus $\mathrm{FP}_1$ is the class
+$\mathrm{FP}$ of \S{}\ref{sec:1} restricted to unary inputs, with running time polynomial
+in $n$. In the reduction below the input alone determines the list of queries. The decoder
+receives the replies in query order, with the bit length of each reply bounded by a
+polynomial in the original input length.
+
+\par\smallskip\noindent\hspace{1.25em}\begin{minipage}{0.961\linewidth}\footnotesize\ttfamily\raggedright
+def~Reduces~(f~g~:~$\mathbb N$~$\to$~$\mathbb N$)~:~Prop~:=\par
+~~$\exists$~(queries~:~$\mathbb N$~$\to$~List~$\mathbb N$)~(decode~:~$\mathbb
+N$~$\times$~List~$\mathbb N$~$\to$~$\mathbb N$)~(p~:~Polynomial~$\mathbb N$),\par
+~~~~ComputableInPolyTime~queries~encUnary~(encList~encUnary)~$\land$\par
+~~~~ComputableInPolyTime~decode~(encProd~encUnary~(encList~encNat))~encNat~$\land$\par
+~~~~($\forall$~n,~$\forall$~q~$\in$~queries~n,~(encNat~(g~q)).length~$\le$~p.eval~n)~$\land$\par
+~~~~$\forall$~n,~decode~(n,~(queries~n).map~g)~=~f~n\par
+\end{minipage}\par\smallskip
+
+\smallskip\noindent\textit{Main statements.} The predicate \leaninline{W1} requires one deterministic multitape machine to output the binary answer within polynomial time on unary input.
+
+\par\smallskip\noindent\hspace{1.25em}\begin{minipage}{0.961\linewidth}\footnotesize\ttfamily\raggedright
+def~W1~(f~:~$\mathbb N$~$\to$~$\mathbb N$)~:~Prop~:=\par
+~~$\exists$~(k~:~$\mathbb N$)~(Q~:~Type)~(\_~:~Finite~Q)~(machine~:~MultiTapeTM~k~Bool~Q)\par
+~~~~(time~:~$\mathbb N$~$\to$~$\mathbb N$),~PolynomiallyBounded~time~$\land$~$\forall$~n,\par
+~~~~~~let~result~:=~machine.runFrom~(machine.initCfg~(List.replicate~n~true))~(time~n)\par
+~~~~~~result.state~=~none~$\land$~result.output~=~(f~n).bits\par
+\end{minipage}\par\smallskip
+
+The following declarations in \leaninline{Solution.lean} combine the two halves of Theorem~\ref{stmt:1.1} and give both equivalences in Corollary~\ref{stmt:1.2}.
+
+\par\smallskip\noindent\hspace{1.25em}\begin{minipage}{0.961\linewidth}\footnotesize\ttfamily\raggedright
+theorem~completeness~:~u~$\in$~SharpP${}_{1}$~$\land$~$\forall$~f~$\in$~SharpP${}_{1}$,~Reduces~f~u~:=\par
+~~$\langle$membership,~hardness$\rangle$\par
+\smallskip
+theorem~wilf~:~u~$\in$~FP${}_{1}$~$\leftrightarrow$~SharpP${}_{1}$~$\subseteq$~FP${}_{1}$~:=\par
+~~GraphCounting.Wilf.wilf\_iff\par
+\smallskip
+theorem~conjecture~:~$\neg$~W1~u~$\leftrightarrow$~$\neg$~SharpP${}_{1}$~$\subseteq$~FP${}_{1}$~:=\par
+~~GraphCounting.Wilf.no\_W1\_iff\par
+\end{minipage}\par\smallskip
+
+For Theorem~\ref{stmt:1.3}, \leaninline{AllowedDegrees.lean} defines the count $R$ and
+\leaninline{DegreeTheorems.lean} proves membership. The input length gives the number of vertices,
+and bit $d$ specifies whether degree $d$ is allowed.
+
+\par\smallskip\noindent\hspace{1.25em}\begin{minipage}{0.961\linewidth}\footnotesize\ttfamily\raggedright
+noncomputable~def~R~(bits~:~List~Bool)~:~$\mathbb N$~:=\par
+~~Degrees.count~bits.length~(fun~d~$\Rightarrow$~bits[d]?~=~some~true)\par
+\smallskip
+theorem~allowed\_degrees~:~R~$\in$~SharpP~encBits\par
+\end{minipage}\par\smallskip
+
+In \leaninline{AuditPlacement.lean} we check this statement directly on the quotient
+defining $u_n$. A single verifier works for every vector, with the witness length
+fixed by one polynomial in the number of vertices. For Corollary~\ref{stmt:1.5} the check uses
+$a_{n+1}+u_n=u_{n+1}$, so the identity can be read directly in the natural numbers.
+
+\smallskip\noindent\textit{Scope.} The proof of Theorem~\ref{stmt:1.3} uses the absolute cutoff in
+\S{}\ref{sec:12.3}. The optional search for a verifier without knowing the cutoff, the
+$\mathrm E=\mathrm{NE}$ consequence in the introduction, and the observation about
+$O(\log^2\ell)$ query orders in \S{}\ref{sec:1.2} lie outside the formalization.
+
+\clearpage
+\noindent\textit{Guide to the proofs.} For Lemma~\ref{stmt:2.1}, \leaninline{layersBatch\_interval} specifies which samples the decoder
+uses, while \leaninline{layersBatch\_values} identifies the answers for every loss. The two
+declarations for Theorem~\ref{stmt:6.1} give the incidence identity and its consequence
+for any sequence from which the tables can be recovered.
+
+\begin{table}[H]
+\centering
+\caption{Where to find each result in the Lean sources.}
+\label{tab:B.1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabularx}{\linewidth}{@{}l>{\ttfamily}l>{\raggedright\arraybackslash\ttfamily}X@{}}
+\toprule
+Result & \normalfont File & \normalfont Declarations\\
+\midrule
+Theorem~\ref{stmt:1.1} & Solution & completeness\\
+Corollary~\ref{stmt:1.2} & Solution & wilf, conjecture\\
+Theorem~\ref{stmt:1.3} & DegreeTheorems & allowed\_degrees\\
+Corollary~\ref{stmt:1.4} & DegreeTheorems & degree\_counts\\
+Corollary~\ref{stmt:1.5} & DegreeTheorems & first\_difference\\
+\addlinespace[3pt]
+Lemma~\ref{stmt:2.1} & CappedTables & layersBatch\_interval, layersBatch\_values\\
+Lemma~\ref{stmt:2.2} & ResidualLoss & residual\_loss, residual\_cross\_loss\\
+Proposition~\ref{stmt:3.1} & CappedTables & capsBatch\_interval, capsBatch\_values\\
+Lemma~\ref{stmt:4.1} & TwoBases & read\_two\_bases, two\_bases\_unique\\
+Lemma~\ref{stmt:4.2} & ClassTable & full\_table, mass\\
+Lemma~\ref{stmt:5.1} & IncidenceBatch & full\_incidence\_table\\
+Theorem~\ref{stmt:6.1} & HeadPresentation & incidence\_counts\\
+ & IncidenceHardness & hard\_of\_full\_tables\\
+\addlinespace[3pt]
+Lemma~\ref{stmt:8.1} & LocalDivision & mul\_carry, carry\_bound, local\_division\_int\\
+Lemma~\ref{stmt:8.2} & LocalDivisionVerifier & witnesses, count\_eq\\
+Lemma~\ref{stmt:9.1} & Insertion & cycle\_insertion\\
+Proposition~\ref{stmt:9.2} & InsertionGraphs & fixed\_graph\_determinant\\
+Lemma~\ref{stmt:10.1} & CostCutoff & selected\_sum\_zero\\
+ & ColoringPrefix & selectedPrefix\_eq, selectedPrefix\_time\\
+\addlinespace[3pt]
+Lemma~\ref{stmt:11.1} & InsertionStripEntropy & pattern\_count\\
+ & DegreeShortReader & short\_code\\
+Lemma~\ref{stmt:12.1} & DegreeReserveInjection & injection, inverse\_injection\\
+ & DegreeReserveView & writeFloor\_eq, readFloor\_eq\\
+Proposition~\ref{stmt:12.2} & InsertionUpperLimit & proposition\_12\_2, log\_positions, error\_zero\\
+ & DegreeWindow & large\_window\\
+\addlinespace[3pt]
+Appendix~\ref{sec:A} & Theorem & derangement\_unary\_complete\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\leaninline{Solution} is in the project root and \leaninline{DegreeTheorems} is in \leaninline{experiments/lee}.
+The remaining files are in \leaninline{GraphCounting/Wilf}. We omit the \leaninline{.lean} extension
+and the namespace prefixes.
+
+\smallskip\noindent\textit{Checking the proofs.} The files \leaninline{lean-toolchain} and \leaninline{lake-manifest.json} pin Lean 4.37.0,
+Mathlib~\cite{mathlib}, CSLib~\cite{cslib}, and CSLib Frontier~\cite{cslib-frontier}.
+The bounded-degree proof in \S{}\ref{sec:11.1} uses graph algorithms from
+Lee~\cite{lee}. The script \leaninline{experiments/lee/check.py} reads that revision from a local
+checkout and applies the compatibility changes in \leaninline{lean437.json} to temporary copies.
+
+From the project root, run \leaninline{make cache} and then \leaninline{make check-all GRAPH\_ISO=path},
+where \leaninline{path} names the checkout of Lee's repository. In addition to checking the proofs, \leaninline{ProofRoutes.lean} and
+\leaninline{AuditPlacement.lean} trace their dependencies. For instance, they check that the
+hardness proof uses the diagonal construction of \S{}\ref{sec:6} and that the degree
+verifier uses both canonization and the five stages of Table~\ref{tab:11.1}.
+The separate comparison with \leaninline{Challenge.lean} covers only
+Theorem~\ref{stmt:1.1} and Corollary~\ref{stmt:1.2}.
+
+The SHA-256 digest of \leaninline{LEAN-SHA256SUMS} identifies the source files, build
+instructions, and dependency pins used here.
+{\par\smallskip\centering\footnotesize\ttfamily 2a029a68a93e37795841a6ba8d5c726584509c7f7d6b2cb76e96a588242a2f60\par}
+
+\clearpage
+\Needspace{6\baselineskip}
+\section{Notation at a glance}
+\label{sec:C}
+\small
+
+\smallskip\noindent\textbf{Graph orbits and padding
+(\S{}\S{}\ref{sec:1}--\ref{sec:3})}\par\smallskip
+
+\par\noindent\begin{tabularx}{\linewidth}{@{}p{.218\linewidth}>{\raggedright\arraybackslash}X@{}}\toprule
+$u_n,\ I_n$ & Graph count and identity contribution $2^{\binom n2}/n!$.\\[1.35pt]
+$\lambda,\ b_j(\lambda),\ \ell(\lambda)$ & Cycle type, number of parts of size $j$, and total number of parts.\\[1.35pt]
+$z_\lambda$ & Order of the centralizer, $\prod_j j^{b_j(\lambda)}b_j(\lambda)!$.\\[1.35pt]
+$G(\lambda),\ H(\lambda)$ & Edge orbits between cycles and within cycles, respectively.\\[1.35pt]
+$e(\lambda),\ F_\lambda$ & Total number of edge orbits and number $2^{e(\lambda)}$ of fixed graphs.\\[1.35pt]
+$F(N,C)$ & Burnside sum restricted to types on $N$ vertices with at most $C$ cycles.\\[1.35pt]
+$M,\ \rho,\ \delta$ & Added cycle length, offset $N-MC$, and loss $MC-g_M(\lambda)$.\\[1.35pt]
+$g_M(\lambda),\ E_M(t)$ & Cross orbits with one new cycle and orbits among $t$ new cycles.\\[1.35pt]
+$P_\delta,\ J,\ R$ & Polynomial at loss $\delta$, cutoff, and common multiplier in~\eqref{eq:2.7}.\\[1.35pt]
+\bottomrule\end{tabularx}\par\medskip
+
+\smallskip\noindent\textbf{From cycles to a computation
+(\S{}\S{}\ref{sec:4}--\ref{sec:7})}\par\smallskip
+
+\par\noindent\begin{tabularx}{\linewidth}{@{}p{.218\linewidth}>{\raggedright\arraybackslash}X@{}}\toprule
+$k_i,\ s_i,\ G_{ij}$ & Class sizes, sums of parts, and gcd sums in table~\eqref{eq:4.1}.\\[1.35pt]
+$K,\ B,\ L$ & Total number of parts, bound on class totals, and spacing factor $4rB^2$.\\[1.35pt]
+$r,\ w_i,\ M$ & Number of classes, marker for class $i$, and composite length in~\eqref{eq:4.2}.\\[1.35pt]
+$d,\ p_A$ & Ground-set size and product of the primes assigned to the elements of $A$.\\[1.35pt]
+$J_U$ & Number of intersecting pairs of two-sets with both labels in $U$.\\[1.35pt]
+$\mathcal T(d,\eta)$ & Number of labelings with incidence data $\eta$.\\[1.35pt]
+$\ell,\ m,\ T_{ij}$ & Unary input length, side of the computation grid, and tile in position $(i,j)$.\\[1.35pt]
+$\xi$ & Grid growth exponent, with $m=O(\ell^\xi)$ in \S{}\ref{sec:7}.\\[1.35pt]
+\bottomrule\end{tabularx}\par\medskip
+
+\smallskip\noindent\textbf{Division and colorings
+(\S{}\S{}\ref{sec:8}--\ref{sec:10})}\par\smallskip
+
+\par\noindent\begin{tabularx}{\linewidth}{@{}p{.218\linewidth}>{\raggedright\arraybackslash}X@{}}\toprule
+$L,\ W_\lambda,\ C_n$ & Group order $n!$, contribution to the numerator, and total of the fractional parts.\\[1.35pt]
+$r(e),\ c(v)$ & Remainder on an edge and signed carry at a node.\\[1.35pt]
+$N,\ D$ & Number of possible edges $\binom n2$ and twice this number.\\[1.35pt]
+$z,\ x_C,\ X_C$ & Edge-end and cycle-degree markers, with $X_C=x_Cz^{\lvert C\rvert}$.\\[1.35pt]
+$J,\ U$ & Reversal and weighted cyclic shift in Lemma~\ref{stmt:9.1}.\\[1.35pt]
+$B_j,\ \mathcal D_f,\ T$ & Cycle products, determinant with symmetric columns, and matrix in~\eqref{eq:9.3}.\\[1.35pt]
+$\Psi,\ \mathcal A$ & Laurent polynomial in~\eqref{eq:9.3} and series for one cycle in~\eqref{eq:10.1}.\\[1.35pt]
+$A,\ \mu,\ G(y)$ & Coefficient ring, grid of powers of $\omega$, and common factor at tuple $y$.\\[1.35pt]
+$P_\lambda,\ A_r,\ H_r$ & Graph enumerator, factor for one cycle of length $r$, and power sum of color weights.\\[1.35pt]
+\bottomrule\end{tabularx}\par\medskip
+
+\smallskip\noindent\textbf{Allowed degrees and encoding
+(\S{}\S{}\ref{sec:11}--\ref{sec:12})}\par\smallskip
+
+\par\noindent\begin{tabularx}{\linewidth}{@{}p{.218\linewidth}>{\raggedright\arraybackslash}X@{}}\toprule
+$S,\ S_+,\ S_-$ & Allowed degrees and their low and high parts.\\[1.35pt]
+$k,\ \kappa_\varepsilon(G)$ & Maximum distance to the nearer endpoint and cost for a choice of sides.\\[1.35pt]
+$P,\ V_P,\ W_P$ & Pattern, sum of degree weights over its realizations, and input to Lemma~\ref{stmt:8.1}.\\[1.35pt]
+$t,\ \mathcal C,\ \Phi_\alpha$ & Cost variable, coefficient sum, and graph enumerator for a pattern prefix in
+\S{}\ref{sec:11.3}.\\[1.35pt]
+$p,\ M,\ a$ & Ratio $k/(n-1)$, half the cost bound ($nk/2$), and block size.\\[1.35pt]
+$\mathcal H(x,y),\ B,\ \theta$ & Entropy, reference value $\mathcal H(M,N-M)$, and exponent $23/24$.\\[1.35pt]
+$t_0,\ t_1$ & Weights $p/(1-p)$ and $t_0^\theta$ in the pattern estimate.\\[1.35pt]
+$A_P,\ B_P$ & Passing assignments in the initial and later strips, respectively.\\[1.35pt]
+$d_*,\ s,\ T$ & Degree of vertex $n$, number of initial rows, and number of middle vertices.\\[1.35pt]
+$\beta_i,\ N_T,\ M_T$ & Targets and numbers of possible and chosen edges on the middle vertices.\\[1.35pt]
+$b,\ w$ & Bits available in floor positions and width of all fields except the rank.\\[1.35pt]
+$J_{\mathrm{floor}}$ & Total number of floor positions in~\eqref{eq:11.2}.\\[1.35pt]
+\bottomrule\end{tabularx}\par\medskip
+
+\clearpage
+\normalsize
+\begin{thebibliography}{99}
+
+\bibitem{babai-luks}
+L\'{a}szl\'{o} Babai and Eugene M. Luks,
+\href{https://ix.cs.uoregon.edu/~luks/CanLabel.pdf\#page=9}{\textit{\color{black}Canonical
+labeling of graphs}}, \emph{Proceedings of the 15th Annual ACM Symposium on Theory of
+Computing} (STOC 1983), 171--183.
+
+\bibitem{basor-ehrhardt}
+Estelle L. Basor and Torsten Ehrhardt,
+\href{https://files.ele-math.com/articles/oam-03-09.pdf}{\textit{\color{black}Determinant
+computations for some classes of Toeplitz--Hankel matrices}},
+\textit{Oper. Matrices} \textbf{3} (2009), 167--186.
+
+\bibitem{beame-et-al}
+Paul Beame, Guy Van den Broeck, Eric Gribkoff, and Dan Suciu,
+\href{https://homes.cs.washington.edu/~suciu/file41_paper.pdf\#page=5}{\textit{\color{black}Symmetric
+weighted first-order model counting}}, \emph{Proceedings of PODS} (2015), 313--328.
+
+\bibitem{bedratyuk}
+Leonid Bedratyuk and Anna Bedratyuk,
+\href{https://arxiv.org/pdf/1512.06355\#page=5}{\textit{\color{black}A new formula for the
+generating function of the numbers of simple graphs}}, C. R. Acad. Bulgare Sci. \textbf{69}
+(2016), 259--268.
+
+\bibitem{berkowitz}
+Stuart J. Berkowitz,
+\href{https://www.sciencedirect.com/science/article/pii/0020019084900188}{\textit{\color{black}On
+computing the determinant in small parallel time using a small number of processors}},
+Information Processing Letters \textbf{18} (1984), 147--150.
+
+\bibitem{booth}
+Kellogg S. Booth, \href{https://doi.org/10.1137/0207023}{\textit{\color{black}Isomorphism
+testing for graphs, semigroups, and finite automata are polynomially equivalent problems}},
+SIAM Journal on Computing \textbf{7} (1978), 273--279.
+
+\bibitem{cruces}
+Sergio Antonio Cruces \'{A}lvarez,
+\href{https://personal.us.es/sergio/RESEARCH/proyecto.pdf\#page=38}{\textit{\color{black}M\'{e}todos
+de estabilizaci\'{o}n \'{o}ptima para sistemas autorregresivos}}, Proyecto fin de carrera,
+Universidad de Vigo (1994).
+
+\bibitem{fu-lascoux}
+Amy M. Fu and Alain Lascoux,
+\href{https://doi.org/10.1016/j.laa.2006.08.018}{\textit{\color{black}A question of Muir and
+Littlewood's products}}, Linear Algebra Appl. \textbf{420} (2007), 508--516.
+
+\bibitem{gessel-li}
+Ira Gessel and Ji Li,
+\href{https://doi.org/10.1016/j.jcta.2010.03.009}{\textit{\color{black}Enumeration of
+point-determining graphs}}, J. Combin. Theory Ser. A \textbf{118} (2011), 591--612.
+\href{https://arxiv.org/pdf/0705.0042v2\#page=4}{arXiv:0705.0042v2}.
+
+\bibitem{ikenmeyer-pak}
+Christian Ikenmeyer and Igor Pak,
+\href{https://doi.org/10.1109/FOCS54457.2022.00087}{\textit{\color{black}What is in
+$\#\mathrm P$ and what is not?}}, \emph{Proceedings of the 63rd IEEE Symposium on
+Foundations of Computer Science} (FOCS 2022), 860--871.
+\href{https://arxiv.org/abs/2204.13149}{arXiv:2204.13149}.
+
+\bibitem{kuzelka}
+Ond\v{r}ej Ku\v{z}elka,
+\href{https://arxiv.org/pdf/2608.30580v2\#page=11}{\textit{\color{black}Unary functions,
+automorphisms, and unlabeled first-order model counting}},\newline
+\href{https://arxiv.org/abs/2608.30580v2}{arXiv:2608.30580v2}~(2026).
+
+\bibitem{mishna}
+Marni Mishna,
+\href{https://arxiv.org/pdf/math/0507249\#page=1}{\textit{\color{black}Automatic enumeration
+of regular objects}}, J. Integer Seq. \textbf{10} (2007), Article 07.5.5.
+
+\bibitem{oeis}
+OEIS Foundation Inc., \href{https://oeis.org/A000088}{\textit{\color{black}Number of simple
+graphs on $n$ unlabeled nodes}}, entry A000088 in \emph{The On-Line Encyclopedia of Integer
+Sequences} (2026).
+
+\bibitem{pak-icm}
+Igor Pak, \href{https://arxiv.org/pdf/1803.06636\#page=4}{\textit{\color{black}Complexity
+problems in enumerative combinatorics}}, \emph{Proceedings of the International Congress of
+Mathematicians}, Rio de Janeiro, vol. 3 (2018), 3139--3166.
+
+\bibitem{pak-interpretation}
+Igor Pak,
+\href{https://www.math.ucla.edu/~pak/papers/Polemic6-OPAC.pdf\#page=12}{\textit{\color{black}What
+is a combinatorial interpretation?}}, in \emph{Open Problems in Algebraic Combinatorics},
+American Mathematical Society (2024), 191--260.
+\href{https://arxiv.org/abs/2209.06142}{arXiv:2209.06142}.
+
+\bibitem{pak-xyz}
+Igor Pak, \href{https://hexagonmath.org/pdf/2612.07319v1\#page=10}{\textit{\color{black}The
+defect of the XYZ inequality is in $\#\mathrm P$}},
+\href{https://hexagonmath.org/2612.07319v1}{Hexagon:2612.07319v1} (2026).
+
+\bibitem{pak-robichaux}
+Igor Pak and Colleen Robichaux,
+\href{https://www.math.ucla.edu/~pak/papers/ConGap18.pdf\#page=20}{\textit{\color{black}Signed
+combinatorial interpretations in algebraic combinatorics}}, Algebraic Combinatorics
+\textbf{8} (2025), 495--519. \href{https://doi.org/10.5802/alco.413}{doi:10.5802/alco.413}.
+
+\bibitem{pak-slonim}
+Igor Pak and Zachary Slonim,
+\href{https://arxiv.org/pdf/2612.28645v1\#page=6}{\textit{\color{black}Almost all Kronecker
+coefficients have a combinatorial interpretation}},\newline
+\href{https://arxiv.org/abs/2612.28645v1}{arXiv:2612.28645v1} (2026).
+
+\bibitem{pak-zhang}
+Igor Pak and Sylvester W. Zhang,
+\href{https://arxiv.org/pdf/2612.26025\#page=2}{\textit{\color{black}Computational
+complexity of counting I. Groups, graphs and orbits}}, \href{https://arxiv.org/abs/2612.26025}{arXiv:2612.26025} (2026).
+
+\bibitem{uray}
+M. J\'{a}nos Uray,
+\href{https://arxiv.org/pdf/1910.13702v3\#page=9}{\textit{\color{black}Characterization of
+expansive polynomials by special determinants}}, Publ. Math. Debrecen \textbf{98} (2021),
+379--399. \href{https://doi.org/10.5486/PMD.2021.8898}{doi:10.5486/PMD.2021.8898}.
+\href{https://arxiv.org/abs/1910.13702v3}{arXiv:1910.13702v3}.
+
+\bibitem{valiant}
+Leslie G. Valiant, \href{https://doi.org/10.1137/0208032}{\textit{\color{black}The
+complexity of enumeration and reliability problems}}, SIAM Journal on Computing \textbf{8}
+(1979), 410--421.
+
+\bibitem{wilf}
+Herbert S. Wilf, \href{https://doi.org/10.2307/2321713}{\textit{\color{black}What is an
+Answer?}}, The American Mathematical Monthly \textbf{89} (1982), 289--292.
+
+\bibitem{lee}
+Troy Lee, \href{https://github.com/troyjlee/graph-iso-lean/tree/70d55e26b7fbf8a8725b5faf65c3372a2aa5c26a}{\textit{\color{black}Graph isomorphism in quasipolynomial time, in Lean}},
+software, revision 70d55e26b7fb.
+
+\bibitem{mathlib}
+The Mathlib Community,
+\href{https://github.com/leanprover-community/mathlib4}{\textit{\color{black}Mathlib, the
+mathematical library for Lean 4}}, software, version 4.37.0, revision b19a33db3379.
+
+\bibitem{cslib}
+The CSLib Contributors, \href{https://github.com/leanprover/cslib}{\textit{\color{black}The
+Lean Computer Science Library}}, software, revision 563b555c8d96.
+
+\bibitem{cslib-frontier}
+The CSLib Frontier Contributors,
+\href{https://github.com/cslib-community/cslib-frontier}{\textit{\color{black}CSLib
+Frontier}}, software, version 4.37.0, revision f0eaf35eb76b.
+\end{thebibliography}
+\end{document}

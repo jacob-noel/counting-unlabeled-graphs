@@ -1,0 +1,58 @@
+{
+  "Groups/PCore": [
+    [
+      " derivedSeries ",
+      " Subgroup.derivedSeries "
+    ],
+    [
+      " derivedSeries_zero",
+      " Subgroup.derivedSeries_zero"
+    ],
+    [
+      " derivedSeries_succ",
+      " Subgroup.derivedSeries_succ"
+    ]
+  ],
+  "Groups/LinearPGroup": [
+    [
+      "sub_one_mul_padicValNat_factorial (p := r) (Nat.card X)",
+      "hr.out.sub_one_mul_multiplicity_factorial (n := Nat.card X)"
+    ],
+    [
+      "padicValNat",
+      "multiplicity"
+    ],
+    [
+      "Normal.conj_mem inferInstance",
+      "Normal.conj_mem"
+    ]
+  ],
+  "Graph/Twins": [
+    [
+      ".support_eq_empty_iff",
+      ".supportFinset_eq_empty_iff"
+    ],
+    [
+      ".support.card",
+      ".supportFinset.card"
+    ],
+    [
+      ".support ⊂ k.support ",
+      ".supportFinset ⊂ k.supportFinset "
+    ],
+    [
+      "Perm.mem_support",
+      "Perm.mem_supportFinset_iff"
+    ]
+  ],
+  "Groups/Coprime": [
+    [
+      "Abelianization",
+      "Group.Abelianization"
+    ],
+    [
+      "Mathlib.GroupTheory.Group.Abelianization",
+      "Mathlib.GroupTheory.Abelianization"
+    ]
+  ]
+}

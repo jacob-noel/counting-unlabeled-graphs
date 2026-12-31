@@ -1,0 +1,28 @@
+name: Check the graph certificate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comparator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Lean toolchain and bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes bubblewrap elan
+          elan toolchain install "$(cat lean-toolchain)"
+          lake --version
+      - name: Compare the statements and replay all five proofs
+        run: |
+          test ! -e .lake
+          lake comparator --paranoid
