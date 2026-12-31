@@ -8,10 +8,10 @@ permissions:
 
 jobs:
   comparator:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 360
     env:
-      LEAN_NUM_THREADS: "4"
+      LEAN_NUM_THREADS: "2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -20,6 +20,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes bubblewrap elan
+          bwrap --ro-bind / / --unshare-all --die-with-parent -- /usr/bin/true
           elan toolchain install "$(cat lean-toolchain)"
           lake --version
       - name: Fetch the pinned graph algorithms
