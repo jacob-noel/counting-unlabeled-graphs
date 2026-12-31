@@ -34,8 +34,8 @@ theorem degree_counts_of_allowed (allowed : R ∈ SharpP encBits) :
   exact ⟨reg, maxDeg, UnaryPair.unary_count reg, UnaryPair.unary_count maxDeg⟩
 
 theorem first_difference_of_allowed (allowed : R ∈ SharpP encBits) :
-    noIsolates 0 = 1 ∧ (∀ n ≥ 1, noIsolates n = u n - u (n-1)) ∧ UnaryComplete noIsolates :=
-  ⟨noIsolates_zero.trans u_zero, fun _ hn => noIsolates_eq hn,
+    noIsolates 0 = 1 ∧ (∀ n, u (n+1) = noIsolates (n+1) + u n) ∧ UnaryComplete noIsolates :=
+  ⟨noIsolates_zero.trans u_zero, u_succ,
     noIsolates_of_allowed allowed, noIsolates_hard⟩
 
 end GraphCounting.Wilf

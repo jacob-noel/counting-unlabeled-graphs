@@ -15,6 +15,7 @@
 !/ProofRoutes.lean
 !/Solution.lean
 !/Specification.lean
+!/DegreeSpecification.lean
 !/Makefile
 !/comparator.json
 !/lake-manifest.json
@@ -31,6 +32,7 @@
 !/experiments/lee/*.lean
 !/experiments/lee/README.md
 !/experiments/lee/check.py
+!/experiments/lee/prepare.py
 !/experiments/lee/lean437.json
 !/paper/
 /paper/*

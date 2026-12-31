@@ -1,6 +1,7 @@
 module
 
 public import Specification
+public import GraphCounting.Counting
 import GraphCounting.Wilf.Membership
 import GraphCounting.Wilf.Theorem
 import Mathlib.Data.Nat.Size
@@ -13,7 +14,7 @@ open Turing.MultiTapeTM
 
 /-- The batch computes a width in unary. The polynomial bound on its
 output length thus bounds the bit length of every binary reply. -/
-private theorem reduces_of_batch {f g : ℕ → ℕ}
+public theorem reduces_of_batch {f g : ℕ → ℕ}
     (b : GraphCounting.Batch encUnary encUnary f g) : Reduces f g := by
   obtain ⟨p, hp⟩ := b.width_poly.polyBounded_length.exists_polynomial
   simp only [encUnary_apply, List.length_replicate] at hp

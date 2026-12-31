@@ -2,7 +2,7 @@
 
 [BoundedTime](BoundedTime.lean) proves
 `GraphCounting.Wilf.Degrees.Bounded.restricted_mem`. For every fixed
-$k$, the following function of the raw input mask belongs to $\#\mathrm P$.
+$k$, the following function of the raw input mask belongs to #P.
 Here $n$ is the length of the mask and $S$ is its set of allowed degrees.
 
 $$
@@ -21,8 +21,10 @@ $k$, with the order supplied in unary.
 
 [DegreeTheorems](DegreeTheorems.lean) proves `allowed_degrees`,
 `degree_counts` and `first_difference` for Theorem 1.3 and Corollaries
-1.4 and 1.5. These run separately from the five declarations in
-`Solution.lean`. The joining theorem `allowed_of_large` uses CSLib's
+1.4 and 1.5. [DegreeSolution](DegreeSolution.lean) proves the public
+statements from these results and imports the five original declarations
+from [Solution](../../Solution.lean). The [comparator](../../comparator.json)
+checks all eight together. The joining theorem `allowed_of_large` uses CSLib's
 conditional closure to select between the two algorithms at the
 absolute cutoff in [InsertionLowerTest](../../GraphCounting/Wilf/InsertionLowerTest.lean).
 For the large-radius branch, [CopyCode](../../GraphCounting/Wilf/DegreeSignedReader.lean)
@@ -38,29 +40,49 @@ a local checkout of [Troy Lee's graph-iso-lean](https://github.com/troyjlee/grap
 containing the pinned commit.
 
 ~~~sh
-python3 experiments/lee/check.py ../graph-iso-lean
+python3 -B experiments/lee/check.py ../graph-iso-lean
 ~~~
 
-[check.py](check.py) reads the sources at
+[check.py](check.py) uses [prepare.py](prepare.py) to read the sources at
 `70d55e26b7fbf8a8725b5faf65c3372a2aa5c26a` directly from Git, leaving
-the checkout unchanged. It builds 149 upstream modules in a fresh
-temporary directory with this project's Lean 4.37.0 and mathlib pins.
+the checkout unchanged. It stages the 149 upstream source files in
+`.prepared/GraphIso`. The `GraphIso` and `Placement` libraries in
+[lakefile.toml](../../lakefile.toml) use this project's Lean 4.37.0
+and mathlib pins. The [independent comparison](../../README.md#independent-comparison)
+uses the same sources and targets in a fresh checkout.
 The roots are `GraphIso.Solver.LuksBounded`, `GraphIso.Solver.ValenceBounded`,
 `GraphIso.Coherent.ListProg` and `GraphIso.TM.Main`. Lee's source
-targets 4.35.0-rc2. [lean437.json](lean437.json) records all edits
-to the temporary copies. They qualify the derived series and
-abelianization, update the factorial multiplicity lemma and a normality
-projection, and use the finite-support API for permutations.
+targets 4.35.0-rc2.
 The upstream code is under the [Apache 2.0 license](https://github.com/troyjlee/graph-iso-lean/blob/70d55e26b7fbf8a8725b5faf65c3372a2aa5c26a/LICENSE).
 
-The script then builds every local Lean module with warnings as errors.
+The Placement library builds every local Lean module with Lean warnings as errors.
 [AuditPlacement](AuditPlacement.lean) checks axiom dependencies against
 `propext`, `Classical.choice` and `Quot.sound`. It follows the counting
 and machine proofs from the final declarations. The type checks count classes on the
 [public quotient](../../Specification.lean) by testing their graph
 representatives directly. They expand the common witness polynomial
-in Theorem 1.3, check both unary inputs of Corollary 1.4, and use the
+in Theorem 1.3, check both encodings in Corollary 1.4, and use the
 public nonadaptive reduction and the additive identity in Corollary 1.5.
+
+### Compatibility edits for Lean 4.37
+
+[lean437.json](lean437.json) lists each one-based line number, the complete
+original line and its replacement. [prepare.py](prepare.py) checks the
+module list and edit counts, requires exactly one match at the specified
+position and verifies the SHA-256 of each edited file. It reads the pinned
+Git blobs with replacement objects disabled.
+
+| Module | Lines changed | Change |
+| --- | ---: | --- |
+| `Groups/PCore` | 5 | Qualify the derived series and its lemmas with `Subgroup`. |
+| `Groups/LinearPGroup` | 5 | Use factorial multiplicity on lines 56–58 and 76. Let Lean infer the normality instance on line 378. |
+| `Graph/Twins` | 8 | Use `supportFinset` and its emptiness and membership lemmas for permutations. |
+| `Groups/Coprime` | 11 | Qualify `Group.Abelianization` in the proof, preserving the import. |
+
+In `card_le_two_pow_of_isPGroup_perm`, mathlib's `Nat.padicValNat_def`
+identifies the two valuations. The two edited lemma applications use
+`multiplicity_dvd_iff_le` and `Nat.Prime.sub_one_mul_multiplicity_factorial`
+with the same nonzero factorial and prime hypotheses.
 
 ## From a string to a labeling coset
 

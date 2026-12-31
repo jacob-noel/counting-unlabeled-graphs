@@ -26,9 +26,10 @@ theorem degree_counts :
     regular ∘ UnaryPair.unpack ∈ SharpP₁ ∧ maximumDegree ∘ UnaryPair.unpack ∈ SharpP₁ :=
   degree_counts_of_allowed allowed_degrees
 
-/-- Corollary 1.5, with the initial value at order zero. -/
+/-- Corollary 1.5. The additive identity gives the subtraction formula
+`noIsolates_eq` by cancellation at every positive order. -/
 theorem first_difference :
-    noIsolates 0 = 1 ∧ (∀ n ≥ 1, noIsolates n = u n - u (n-1)) ∧ UnaryComplete noIsolates :=
+    noIsolates 0 = 1 ∧ (∀ n, u (n+1) = noIsolates (n+1) + u n) ∧ UnaryComplete noIsolates :=
   first_difference_of_allowed allowed_degrees
 
 #print axioms allowed_degrees

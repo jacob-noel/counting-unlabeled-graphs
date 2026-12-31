@@ -2812,21 +2812,21 @@ theorem~conjecture~:~$\neg$~W1~u~$\leftrightarrow$~$\neg$~SharpP${}_{1}$~$\subse
 ~~GraphCounting.Wilf.no\_W1\_iff\par
 \end{minipage}\par\smallskip
 
-For Theorem~\ref{stmt:1.3}, \leaninline{AllowedDegrees.lean} defines the count $R$ and
-\leaninline{DegreeTheorems.lean} proves membership. The input length gives the number of vertices,
-and bit $d$ specifies whether degree $d$ is allowed.
+For Theorem~\ref{stmt:1.3}, \leaninline{DegreeSpecification.lean} defines \leaninline{degreeCount} on the same quotient.
+A class qualifies if every vertex of every representative has an allowed degree. The input
+mask has length $n$, and bit $d$ indicates whether degree $d$ is allowed.
 
 \par\smallskip\noindent\hspace{1.25em}\begin{minipage}{0.961\linewidth}\footnotesize\ttfamily\raggedright
-noncomputable~def~R~(bits~:~List~Bool)~:~$\mathbb N$~:=\par
-~~Degrees.count~bits.length~(fun~d~$\Rightarrow$~bits[d]?~=~some~true)\par
+noncomputable~def~R~(mask~:~List~Bool)~:~$\mathbb N$~:=\par
+~~degreeCount~mask.length~(fun~d~$\Rightarrow$~mask[d]?~=~some~true)\par
 \smallskip
 theorem~allowed\_degrees~:~R~$\in$~SharpP~encBits\par
 \end{minipage}\par\smallskip
 
-In \leaninline{AuditPlacement.lean} we check this statement directly on the quotient
-defining $u_n$. A single verifier works for every vector, with the witness length
-fixed by one polynomial in the number of vertices. For Corollary~\ref{stmt:1.5} the check uses
-$a_{n+1}+u_n=u_{n+1}$, so the identity can be read directly in the natural numbers.
+In \leaninline{DegreeSolution.lean} one verifier and one witness polynomial serve all masks.
+Corollary~\ref{stmt:1.4} covers both unary pairs and the single unary index $\binom{n+k+1}{2}+k$.
+In Corollary~\ref{stmt:1.5}, \leaninline{first\_difference} states $a_0=1$ and $u_{n+1}=a_{n+1}+u_n$, avoiding
+truncated subtraction.
 
 \smallskip\noindent\textit{Scope.} The proof of Theorem~\ref{stmt:1.3} uses the absolute cutoff in
 \S{}\ref{sec:12.3}. The optional search for a verifier without knowing the cutoff, the
@@ -2850,11 +2850,11 @@ for any sequence from which the tables can be recovered.
 \toprule
 Result & \normalfont File & \normalfont Declarations\\
 \midrule
-Theorem~\ref{stmt:1.1} & Solution & completeness\\
+Theorem~\ref{stmt:1.1} & Solution & membership, hardness, completeness\\
 Corollary~\ref{stmt:1.2} & Solution & wilf, conjecture\\
-Theorem~\ref{stmt:1.3} & DegreeTheorems & allowed\_degrees\\
-Corollary~\ref{stmt:1.4} & DegreeTheorems & degree\_counts\\
-Corollary~\ref{stmt:1.5} & DegreeTheorems & first\_difference\\
+Theorem~\ref{stmt:1.3} & DegreeSolution & allowed\_degrees\\
+Corollary~\ref{stmt:1.4} & DegreeSolution & degree\_counts\\
+Corollary~\ref{stmt:1.5} & DegreeSolution & first\_difference\\
 \addlinespace[3pt]
 Lemma~\ref{stmt:2.1} & CappedTables & layersBatch\_interval, layersBatch\_values\\
 Lemma~\ref{stmt:2.2} & ResidualLoss & residual\_loss, residual\_cross\_loss\\
@@ -2884,27 +2884,28 @@ Appendix~\ref{sec:A} & Theorem & derangement\_unary\_complete\\
 \end{tabularx}
 \end{table}
 
-\leaninline{Solution} is in the project root and \leaninline{DegreeTheorems} is in \leaninline{experiments/lee}.
+\leaninline{Solution} is in the project root and \leaninline{DegreeSolution} is in \leaninline{experiments/lee}.
 The remaining files are in \leaninline{GraphCounting/Wilf}. We omit the \leaninline{.lean} extension
 and the namespace prefixes.
 
 \smallskip\noindent\textit{Checking the proofs.} The files \leaninline{lean-toolchain} and \leaninline{lake-manifest.json} pin Lean 4.37.0,
 Mathlib~\cite{mathlib}, CSLib~\cite{cslib}, and CSLib Frontier~\cite{cslib-frontier}.
-The bounded-degree proof in \S{}\ref{sec:11.1} uses graph algorithms from
-Lee~\cite{lee}. The script \leaninline{experiments/lee/check.py} reads that revision from a local
-checkout and applies the compatibility changes in \leaninline{lean437.json} to temporary copies.
+For \S{}\ref{sec:11.1}, \leaninline{experiments/lee/prepare.py} reads Lee's sources~\cite{lee} at the cited revision,
+applies the exact line edits in \leaninline{lean437.json}, and checks the resulting file hashes.
 
-From the project root, run \leaninline{make cache} and then \leaninline{make check-all GRAPH\_ISO=path},
-where \leaninline{path} names the checkout of Lee's repository. In addition to checking the proofs, \leaninline{ProofRoutes.lean} and
-\leaninline{AuditPlacement.lean} trace their dependencies. For instance, they check that the
-hardness proof uses the diagonal construction of \S{}\ref{sec:6} and that the degree
-verifier uses both canonization and the five stages of Table~\ref{tab:11.1}.
-The separate comparison with \leaninline{Challenge.lean} covers only
-Theorem~\ref{stmt:1.1} and Corollary~\ref{stmt:1.2}.
+In a fresh Linux checkout with bubblewrap, run
+\leaninline{make comparator GRAPH\_ISO=path}, where \leaninline{path} names a checkout of Lee's repository.
+Lake compares the eight declarations in the first five rows of Table~\ref{tab:B.1} with
+\leaninline{Challenge.lean}, checks their axioms, and replays the proofs with six checkers.
+Both sides use the definitions above.
+
+Run \leaninline{make check-all GRAPH\_ISO=path} to check the supporting results and trace the proof dependencies.
+For example, \leaninline{ProofRoutes.lean} checks the use of the diagonal construction in \S{}\ref{sec:6},
+and \leaninline{AuditPlacement.lean} checks the use of canonization and all five stages of Table~\ref{tab:11.1}.
 
 The SHA-256 digest of \leaninline{LEAN-SHA256SUMS} identifies the source files, build
 instructions, and dependency pins used here.
-{\par\smallskip\centering\footnotesize\ttfamily 2a029a68a93e37795841a6ba8d5c726584509c7f7d6b2cb76e96a588242a2f60\par}
+{\par\smallskip\centering\footnotesize\ttfamily 045b3601fc99aecb0a4cdbe474f7aaf6975fc43406ce8441552cdc0070640080\par}
 
 \clearpage
 \Needspace{6\baselineskip}

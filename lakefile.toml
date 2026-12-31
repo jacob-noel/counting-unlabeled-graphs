@@ -22,3 +22,42 @@ name = "Challenge"
 
 [[lean_lib]]
 name = "Solution"
+
+[[lean_lib]]
+name = "DegreeSpecification"
+
+# Generated from the pinned Lean sources before invoking the comparator.
+[[lean_lib]]
+name = "GraphIso"
+allowNonModules = true
+srcDir = ".prepared"
+globs = ["GraphIso.+"]
+[lean_lib.leanOptions]
+autoImplicit = false
+
+# The placement files are top-level modules in their own source directory.
+[[lean_lib]]
+name = "Placement"
+allowNonModules = true
+srcDir = "experiments/lee"
+roots = [
+  "AdvanceProg", "Aligned", "AlignedStep", "ArgminGraph", "ArrangeProg", "AssembleProg",
+  "AuditPlacement", "BitTime", "BlockChoice", "BlockSplit", "BoardInput", "BoardOutput",
+  "BoardProg", "BoardSer", "BoardTime", "BoundedForm", "BoundedTime", "BoundedWitness",
+  "CallBound", "CandidateProg", "CanonicalAction", "CanonicalPlacement", "CanonicalRows",
+  "CombineProg", "ComponentCalls", "ComponentForm", "ConnectedForm", "ConnectedProg",
+  "CosetMachine", "CutProg", "CutProgBranch", "CutProgSort", "DecodeLeaves", "Decompose",
+  "DegreeSolution", "DegreeTheorems", "EdgeLevels", "FixedDegree", "GraphBitTime",
+  "GraphForm", "GraphProg", "LabelBound", "LabelEntry", "LabelMachine", "LayerCosts",
+  "LayerIO", "LayerMachine", "LayerProgram", "LeafBoard", "LevelOrder", "LiftSolver",
+  "LiftSolverCost", "LiftSolverEntry", "LiftSolverVisit", "MaskBoard", "MaskRadius",
+  "MinimumProg", "NewOrderProg", "OrbitChoice", "PassProg", "Pieces", "PlaceProg",
+  "RelabelGraph", "RelabelProg", "RepresentativeTime", "RootGenerators", "RootedForm",
+  "RootedLayers", "SelectEntry", "SelectProg", "Selection", "SelectionPass",
+  "SelectionRealized", "SelectionStable", "Serialization", "SingleRoot", "StageBound",
+  "StageLift", "StageMachine", "StageOrder", "StandardProg", "Transport", "UnleafBoard",
+  "VisitProg", "WindowSelector", "WitnessBoard", "WordBound"
+]
+[lean_lib.leanOptions]
+autoImplicit = false
+warningAsError = true

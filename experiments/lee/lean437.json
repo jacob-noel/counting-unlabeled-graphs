@@ -1,58 +1,167 @@
 {
-  "Groups/PCore": [
-    [
-      " derivedSeries ",
-      " Subgroup.derivedSeries "
-    ],
-    [
-      " derivedSeries_zero",
-      " Subgroup.derivedSeries_zero"
-    ],
-    [
-      " derivedSeries_succ",
-      " Subgroup.derivedSeries_succ"
+  "Groups/PCore": {
+    "sha256": "917ab5864783b44623bf49455303f19e1aad2a94a1a06e66dfe8864288c592d9",
+    "edits": [
+      [
+        62,
+        "    ∃ k, derivedSeries G k ≠ ⊥ ∧ derivedSeries G (k + 1) = ⊥ := by",
+        "    ∃ k, Subgroup.derivedSeries G k ≠ ⊥ ∧ Subgroup.derivedSeries G (k + 1) = ⊥ := by"
+      ],
+      [
+        64,
+        "  have hex : ∃ n, derivedSeries G n = ⊥ := Group.IsSolvable.solvable",
+        "  have hex : ∃ n, Subgroup.derivedSeries G n = ⊥ := Group.IsSolvable.solvable"
+      ],
+      [
+        68,
+        "    rw [h, derivedSeries_zero] at h'",
+        "    rw [h, Subgroup.derivedSeries_zero] at h'"
+      ],
+      [
+        84,
+        "  set A := derivedSeries X k",
+        "  set A := Subgroup.derivedSeries X k"
+      ],
+      [
+        89,
+        "    rw [← derivedSeries_succ, hk1, mem_bot, commutatorElement_eq_one_iff_mul_comm] at hab",
+        "    rw [← Subgroup.derivedSeries_succ, hk1, mem_bot, commutatorElement_eq_one_iff_mul_comm] at hab"
+      ]
     ]
-  ],
-  "Groups/LinearPGroup": [
-    [
-      "sub_one_mul_padicValNat_factorial (p := r) (Nat.card X)",
-      "hr.out.sub_one_mul_multiplicity_factorial (n := Nat.card X)"
-    ],
-    [
-      "padicValNat",
-      "multiplicity"
-    ],
-    [
-      "Normal.conj_mem inferInstance",
-      "Normal.conj_mem"
+  },
+  "Groups/LinearPGroup": {
+    "sha256": "13f64b75a427edc983b1fe5771faef80eaa572ad31e0b24b5682ffd2c30d7b95",
+    "edits": [
+      [
+        56,
+        "  have hv : a ≤ padicValNat r (Nat.card X).factorial :=",
+        "  have hv : a ≤ multiplicity r (Nat.card X).factorial :="
+      ],
+      [
+        57,
+        "    (padicValNat_dvd_iff_le (Nat.factorial_ne_zero _)).1 hdvd",
+        "    (multiplicity_dvd_iff_le (Nat.factorial_ne_zero _)).1 hdvd"
+      ],
+      [
+        58,
+        "  have hleg := sub_one_mul_padicValNat_factorial (p := r) (Nat.card X)",
+        "  have hleg := hr.out.sub_one_mul_multiplicity_factorial (n := Nat.card X)"
+      ],
+      [
+        76,
+        "      calc (r - 1) * a ≤ (r - 1) * padicValNat r (Nat.card X).factorial :=",
+        "      calc (r - 1) * a ≤ (r - 1) * multiplicity r (Nat.card X).factorial :="
+      ],
+      [
+        378,
+        "    refine ⟨⟨g * a * g⁻¹, Subgroup.Normal.conj_mem inferInstance _ a.2 g⟩, ?_⟩",
+        "    refine ⟨⟨g * a * g⁻¹, Subgroup.Normal.conj_mem _ a.2 g⟩, ?_⟩"
+      ]
     ]
-  ],
-  "Graph/Twins": [
-    [
-      ".support_eq_empty_iff",
-      ".supportFinset_eq_empty_iff"
-    ],
-    [
-      ".support.card",
-      ".supportFinset.card"
-    ],
-    [
-      ".support ⊂ k.support ",
-      ".supportFinset ⊂ k.supportFinset "
-    ],
-    [
-      "Perm.mem_support",
-      "Perm.mem_supportFinset_iff"
+  },
+  "Graph/Twins": {
+    "sha256": "0cd35b1cd7a5e545ce594e758f160f9977956a0a684e06f60a811977fbb3f314",
+    "edits": [
+      [
+        328,
+        "theorem mem_closure_twinSwaps {r : ℕ} : ∀ (m : ℕ) (k : Perm (Fin N)), k.support.card ≤ m →",
+        "theorem mem_closure_twinSwaps {r : ℕ} : ∀ (m : ℕ) (k : Perm (Fin N)), k.supportFinset.card ≤ m →"
+      ],
+      [
+        332,
+        "    have : k = 1 := Perm.support_eq_empty_iff.1 (Finset.card_eq_zero.1 (by omega))",
+        "    have : k = 1 := Perm.supportFinset_eq_empty_iff.1 (Finset.card_eq_zero.1 (by omega))"
+      ],
+      [
+        367,
+        "    have hsupp : k'.support ⊂ k.support := by",
+        "    have hsupp : k'.supportFinset ⊂ k.supportFinset := by"
+      ],
+      [
+        369,
+        "      · rw [Perm.mem_support] at hz ⊢",
+        "      · rw [Perm.mem_supportFinset_iff] at hz ⊢"
+      ],
+      [
+        375,
+        "      · exact Perm.mem_support.2 hx",
+        "      · exact Perm.mem_supportFinset_iff.2 hx"
+      ],
+      [
+        376,
+        "      · rw [Perm.mem_support, not_not, hk', Perm.mul_apply, ← hy, swap_apply_right]",
+        "      · rw [Perm.mem_supportFinset_iff, not_not, hk', Perm.mul_apply, ← hy, swap_apply_right]"
+      ],
+      [
+        377,
+        "    have hk'c : k'.support.card ≤ m := by",
+        "    have hk'c : k'.supportFinset.card ≤ m := by"
+      ],
+      [
+        444,
+        "    have hkc := mem_closure_twinSwaps hZ k.support.card k le_rfl hkA hklow",
+        "    have hkc := mem_closure_twinSwaps hZ k.supportFinset.card k le_rfl hkA hklow"
+      ]
     ]
-  ],
-  "Groups/Coprime": [
-    [
-      "Abelianization",
-      "Group.Abelianization"
-    ],
-    [
-      "Mathlib.GroupTheory.Group.Abelianization",
-      "Mathlib.GroupTheory.Abelianization"
+  },
+  "Groups/Coprime": {
+    "sha256": "9fa366d514f0ffde2a531d64c48f3855efbf43a2a5b2c2b6090cf2425b50b951",
+    "edits": [
+      [
+        80,
+        "  have hofs : Function.Surjective (Abelianization.of : N →* Abelianization N) :=",
+        "  have hofs : Function.Surjective (Group.Abelianization.of : N →* Group.Abelianization N) :="
+      ],
+      [
+        81,
+        "    fun x => Quot.inductionOn x fun a => ⟨a, (Abelianization.mk_eq_of a).symm⟩",
+        "    fun x => Quot.inductionOn x fun a => ⟨a, (Group.Abelianization.mk_eq_of a).symm⟩"
+      ],
+      [
+        83,
+        "  have hAb : Nontrivial (Abelianization N) := by",
+        "  have hAb : Nontrivial (Group.Abelianization N) := by"
+      ],
+      [
+        84,
+        "    rw [Abelianization, QuotientGroup.nontrivial_iff]",
+        "    rw [Group.Abelianization, QuotientGroup.nontrivial_iff]"
+      ],
+      [
+        92,
+        "  set R : Subgroup (Abelianization N) := (powMonoidHom r).range",
+        "  set R : Subgroup (Group.Abelianization N) := (powMonoidHom r).range"
+      ],
+      [
+        95,
+        "    have hsurj : Function.Surjective (powMonoidHom r : Abelianization N →* _) := by",
+        "    have hsurj : Function.Surjective (powMonoidHom r : Group.Abelianization N →* _) := by"
+      ],
+      [
+        103,
+        "  have : Nontrivial (Abelianization N ⧸ R) := QuotientGroup.nontrivial_iff.2 hRtop",
+        "  have : Nontrivial (Group.Abelianization N ⧸ R) := QuotientGroup.nontrivial_iff.2 hRtop"
+      ],
+      [
+        104,
+        "  have hRmap : ∀ φ : Abelianization N ≃* Abelianization N, R.map (φ : _ →* _) = R := by",
+        "  have hRmap : ∀ φ : Group.Abelianization N ≃* Group.Abelianization N, R.map (φ : _ →* _) = R := by"
+      ],
+      [
+        113,
+        "  set E := Abelianization N ⧸ R",
+        "  set E := Group.Abelianization N ⧸ R"
+      ],
+      [
+        114,
+        "  set π : N →* E := (QuotientGroup.mk' R).comp Abelianization.of",
+        "  set π : N →* E := (QuotientGroup.mk' R).comp Group.Abelianization.of"
+      ],
+      [
+        141,
+        "    exact (QuotientGroup.eq_one_iff _).2 ⟨Abelianization.of x, by simp⟩",
+        "    exact (QuotientGroup.eq_one_iff _).2 ⟨Group.Abelianization.of x, by simp⟩"
+      ]
     ]
-  ]
+  }
 }

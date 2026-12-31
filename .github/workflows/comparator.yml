@@ -22,7 +22,13 @@ jobs:
           sudo apt-get install --yes bubblewrap elan
           elan toolchain install "$(cat lean-toolchain)"
           lake --version
-      - name: Compare the statements and replay all five proofs
+      - name: Fetch the pinned graph algorithms
         run: |
-          test ! -e .lake
-          lake comparator --paranoid
+          repo="$RUNNER_TEMP/graph-iso-lean"
+          git init -q "$repo"
+          git -C "$repo" fetch --depth=1 https://github.com/troyjlee/graph-iso-lean.git \
+            70d55e26b7fbf8a8725b5faf65c3372a2aa5c26a
+      - name: Compare and replay eight declarations for the five principal results
+        run: make comparator GRAPH_ISO="$RUNNER_TEMP/graph-iso-lean"
+      - name: Check the supporting theorems, axiom lists and proof dependencies
+        run: make check-all GRAPH_ISO="$RUNNER_TEMP/graph-iso-lean"

@@ -72,6 +72,13 @@ run_cmd do
   if (traceProject (← getEnv) ``UnlabelledGraphs.wilf).contains ``Wilf.u_mem then
     throwError "The equivalence uses the unrestricted membership proof."
   requireRoute ``UnlabelledGraphs.conjecture [``Wilf.wilf_iff]
+  requireRoute ``Wilf.first_difference_of_allowed
+    [``Wilf.noIsolates_zero, ``Wilf.u_zero, ``Wilf.u_succ,
+     ``Wilf.noIsolates_of_allowed, ``Wilf.noIsolates_hard]
+  requireRoute ``Wilf.u_succ [``Wilf.IsolatedVertex.card_with_isolate]
+  requireRoute ``Wilf.noIsolates_eq [``Wilf.u_succ]
+  requireRoute ``Wilf.noIsolates_hard
+    [``Wilf.graph_hard, ``Wilf.positiveBatch, ``Wilf.u_eq_sum]
   requireRoute ``Wilf.derangement_unary_complete [``Wilf.derangement_tables_complete]
   requireRoute ``Wilf.Z_hard
     [``Wilf.Appendix.positive_Z, ``Wilf.Appendix.score_bound, ``Wilf.Appendix.score_loss,

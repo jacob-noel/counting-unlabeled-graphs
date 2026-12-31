@@ -5,71 +5,103 @@ Jacob Noel
 [Paper](paper/counting-unlabeled-graphs.pdf) · [XeLaTeX source](paper/counting-unlabeled-graphs.tex) · [Specification](Specification.lean) · [Proof guide](#guide-to-the-proofs)
 
 Let $u_n$ count isomorphism classes of simple graphs on $n$ vertices. The paper proves that
-this sequence is $\#\mathrm{P}_1$-complete under polynomial-time nonadaptive reductions.
+this sequence is #P₁-complete under polynomial-time nonadaptive reductions.
 Each query specifies only the number of vertices. A second theorem gives a single
 polynomial-time witness verifier for counts with any prescribed set of allowed degrees.
 
-Appendix B of the paper maps each numbered result to its Lean declarations.
-[Solution.lean](Solution.lean) contains the statements of Theorem 1.1 and Corollary 1.2.
-[DegreeTheorems.lean](experiments/lee/DegreeTheorems.lean) covers Theorem 1.3 and
-Corollaries 1.4 and 1.5.
+## Reviewing the certificate
 
-## Checking the certificate
+The independent statements are in [Challenge.lean](Challenge.lean).
+[Specification.lean](Specification.lean) defines the graph quotient, unary
+counting, deterministic computation and nonadaptive reduction.
+[DegreeSpecification.lean](DegreeSpecification.lean) counts classes in the
+same quotient by testing every vertex of every representative. It also
+defines the degree mask and the pairing from §1.2. Both specification
+files use only Mathlib and the CSLib libraries.
 
-The [manifest](LEAN-SHA256SUMS) lists the Lean sources, build instructions, and dependency pins.
-Its SHA-256 digest is printed at the end of Appendix B. From the repository root, check the
-digest and the files it covers with
+The [comparator](comparator.json) checks eight declarations in the
+namespace `UnlabelledGraphs`. The first five are in [Solution.lean](Solution.lean).
+[DegreeSolution.lean](experiments/lee/DegreeSolution.lean) imports them
+and proves the other three. Neither solution imports the challenge.
+Only the challenge uses `sorry` to mark the requested proofs.
+
+| Result | Public declarations | What the checker compares |
+| --- | --- | --- |
+| Theorem 1.1 | `membership`, `hardness`, `completeness` | Both directions and their conjunction, including the bound on binary replies. |
+| Corollary 1.2 | `wilf`, `conjecture` | The equivalences for polynomial time and for the absence of a W1 algorithm. |
+| Theorem 1.3 | `allowed_degrees` | One counting verifier and one witness polynomial for all bit vectors. |
+| Corollary 1.4 | `degree_counts` | Regular and maximum-degree counts on unary pairs and at the single unary index $\binom{n+k+1}{2}+k$. |
+| Corollary 1.5 | `first_difference` | $a_0=1$, $u_{n+1}=a_{n+1}+u_n$, membership, and the nonadaptive reduction from each unary counting function. |
+
+### Checking the source files
+
+Compare the SHA-256 digest of the [manifest](LEAN-SHA256SUMS) with the value in Appendix B.
+The second command checks all 555 files it lists.
 
 ~~~sh
 shasum -a 256 LEAN-SHA256SUMS
 shasum -a 256 -c LEAN-SHA256SUMS
 ~~~
 
-For the full check, install Git, Make, Python 3.9 or later, and Elan.
-The [toolchain](lean-toolchain) and [Lake manifest](lake-manifest.json) pin Lean and its libraries.
-The bounded-degree proof also uses [Troy Lee’s graph algorithms](experiments/lee/README.md).
-The commands below assume a checkout of that project in a sibling directory.
+### Independent comparison
+
+Keep the specification files, challenge, comparator configuration, toolchain,
+Lake configuration and dependency pins fixed when checking a replacement
+proof. Both sides import the same definitions. Review the definitions before
+interpreting a successful comparison.
+
+Start with a clean Linux checkout, Elan, Git, Python 3.9 or later, and
+bubblewrap. Run as an unprivileged user before creating `.lake`. The commands below use a sibling checkout of
+[the pinned graph algorithms](experiments/lee/README.md). If you already have it, skip the first command.
 
 ~~~sh
 git clone https://github.com/troyjlee/graph-iso-lean.git ../graph-iso-lean
+make comparator GRAPH_ISO=../graph-iso-lean
+~~~
+
+The [preparation script](experiments/lee/prepare.py) reads the pinned
+Git objects and checks the [compatibility edits](experiments/lee/lean437.json).
+It places only Lean sources in `.prepared/GraphIso`. Lake builds the
+challenge and solution independently, compares their statements and
+definitions, checks permitted axioms and replays the solution export with
+Lean, `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche` and `con-ron`.
+The [manual Linux workflow](.github/workflows/comparator.yml) fetches the
+pinned commit, performs the comparison and runs the supporting audits.
+
+On macOS, a trusted local checkout can run the same comparison and kernel
+checks without Lake's Linux process isolation. Use this mode only for
+sources and dependencies you trust.
+
+~~~sh
+make prepare GRAPH_ISO=../graph-iso-lean
+lake comparator --paranoid --inadvisably-no-sandbox
+~~~
+
+### Development checks
+
+~~~sh
 make cache
 make check-all GRAPH_ISO=../graph-iso-lean
 ~~~
 
-The combined check runs `make check` and then builds the degree proofs. The
-[degree checker](experiments/lee/check.py) reads the pinned revision from Git and
-applies the compatibility edits in temporary files. [Audit.lean](Audit.lean) and
-[AuditPlacement.lean](experiments/lee/AuditPlacement.lean) check statements and axiom
-dependencies. [ProofRoutes.lean](ProofRoutes.lean) and the degree audit trace the
-constructions used in the proofs.
+`make check` alone runs the core checks without the external graph
+algorithms. [Audit.lean](Audit.lean) checks the graph quotient, machine
+encodings and verifier definition. [ProofRoutes.lean](ProofRoutes.lean)
+checks which declarations occur in the compiled proof bodies, including
+the capped interpolation and the diagonal tiling count.
 
-### Independent comparison
-
-[Challenge.lean](Challenge.lean) contains five statements for Theorem 1.1 and
-Corollary 1.2. Its five `sorry` markers are placeholders for the comparator.
-The solution and the audits are independent of this file. For a comparison, keep the
-specification, challenge, [configuration](comparator.json), toolchain, and dependency pins
-fixed. The challenge and solution both import the same specification.
-
-To run this optional check, use a separate clean Linux checkout with Elan and bubblewrap
-installed, before any build has created a `.lake` directory. As an unprivileged user, run
-
-~~~sh
-lake comparator --paranoid
-~~~
-
-The [manual GitHub Actions workflow](.github/workflows/comparator.yml) runs the same command.
+`make check-all` adds the [degree checks](experiments/lee/README.md).
+[AuditPlacement.lean](experiments/lee/AuditPlacement.lean) expands the
+quantifiers of the public degree results and traces them through the bounded
+degree canonizer and all five signed stages of Table 11.1. Both audits reject
+transitive axioms outside `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Guide to the proofs
 
-The five conclusions in `Solution.lean` cover Theorem 1.1 and Corollary 1.2.
 [DegreeTheorems.lean](experiments/lee/DegreeTheorems.lean) combines the
-bounded-radius and signed verifiers for Theorem 1.3 and its corollaries.
-Run the [second check](experiments/lee/README.md) for these three results.
-The following map uses names relative to `GraphCounting.Wilf`. The [specification](Specification.lean) fixes the
-graph quotient and the meaning of polynomial bit time. The [batch
-definition](GraphCounting/Complexity/Batch.lean) specifies a list of unary
-queries and a decoder.
+bounded-radius and signed verifiers. The following map uses names relative
+to `GraphCounting.Wilf`. The [batch definition](GraphCounting/Counting.lean)
+specifies the query list, a bound on reply lengths and the decoder.
 
 | Statement | Proof and scope |
 | --- | --- |
@@ -77,7 +109,7 @@ queries and a decoder.
 | Corollary 1.2 | [wilf_iff, no_W1_iff](GraphCounting/Wilf/Theorem.lean) use hardness and `factorial_mul_u_mem`, via automorphism pairs and exact division. The same file proves `factorial_mul_u_complete`. |
 | Theorem 1.3 | `allowed_degrees` proves `R ∈ SharpP encBits` for the raw indicator vector. [AuditPlacement](experiments/lee/AuditPlacement.lean) expands the quotient count and the common witness polynomial. |
 | Corollary 1.4 | `degree_counts` gives membership for both unary pairs and their single unary index, using [degree_counts_of_allowed](GraphCounting/Wilf/DegreeCorollaries.lean). |
-| Corollary 1.5 | `first_difference` includes the initial value, the difference identity, and unary completeness. [noIsolates_hard](GraphCounting/Wilf/DegreeCorollaries.lean) supplies the nonadaptive reduction. |
+| Corollary 1.5 | `first_difference` includes the initial value, the additive identity from [u_succ](GraphCounting/Wilf/IsolatedVertex.lean) and unary completeness. The subtraction formula follows by cancellation. [noIsolates_hard](GraphCounting/Wilf/DegreeCorollaries.lean) supplies the nonadaptive reduction. |
 
 ### Hardness
 
@@ -112,7 +144,7 @@ handles complementation and the last degree for the parity test.
 For bounded radius, [DegreeBounded](GraphCounting/Wilf/DegreeBounded.lean)
 proves the smaller-side bound, the reversible change of adjacency and
 the degree bound $3k$. [DegreeLeaves](GraphCounting/Wilf/DegreeLeaves.lean)
-removes the colors, with degree at most $3k+3$. The [separate §11.1
+removes the colors, with degree at most $3k+3$. The [§11.1
 check](experiments/lee/README.md) proves both correctness and polynomial
 bit time for the bounded-radius verifier. [Placement.simpleForm_poly](experiments/lee/BoardTime.lean)
 canonizes the matrix of a graph of bounded degree. [Machine.recover_eq](experiments/lee/RepresentativeTime.lean)
@@ -209,5 +241,5 @@ proves that for all sufficiently large $k$, even the graphs with exactly
 $\lfloor nk/2\rfloor$ edges cannot be injected into the floor positions.
 Three unnumbered arguments remain outside the checked statements.
 They concern the E versus NE consequence in the introduction, the
-$O(\log^2 \ell)$ query-size observation in §1.2, and the optional
+$O(\log^2 \ell)$ query-size observation in §1.2 and the optional
 search-based choice of verifier in §12.3.

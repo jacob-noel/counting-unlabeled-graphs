@@ -34,6 +34,11 @@ example : UnaryComplete (fun n => n.factorial * u n) := factorial_mul_u_complete
 example : u ∈ FP₁ ↔ SharpP₁ ⊆ FP₁ := wilf_iff
 example : ¬ W1 u ↔ ¬ SharpP₁ ⊆ FP₁ := no_W1_iff
 
+example (allowed : R ∈ Cslib.Complexity.SharpP encBits) :
+    noIsolates 0 = 1 ∧ (∀ n, u (n+1) = noIsolates (n+1) + u n) ∧ UnaryComplete noIsolates :=
+  first_difference_of_allowed allowed
+example {n : ℕ} (hn : 1 ≤ n) : noIsolates n = u n - u (n-1) := noIsolates_eq hn
+
 -- Spell out both sides independently of the abbreviations in the graph branch.
 example : ComputableInPolyTime (fun n => Nat.card (Quotient (graphIso n))) encUnary encNat ↔
     ∀ f ∈ Cslib.Complexity.SharpP encUnary, ComputableInPolyTime f encUnary encNat :=
@@ -145,7 +150,7 @@ run_cmd do
     ``Wilf.Diagonal.compile, ``Wilf.HeadWindow.incidence_counts, ``Wilf.HeadWindow.presents, ``Wilf.Sweep.simulation,
     ``Wilf.Diagonal.Drawing.Tests.no_cycle, ``Wilf.Diagonal.Table.enumerate,
     ``Wilf.Windows.populationEquiv, ``Wilf.Degrees.burnside,
-    ``Wilf.noIsolates_eq, ``Wilf.noIsolates_zero,
+    ``Wilf.noIsolates_eq, ``Wilf.noIsolates_zero, ``Wilf.u_succ,
     ``Wilf.u_eq_sum, ``Wilf.regular_of_allowed,
     ``Wilf.maximumDegree_of_allowed, ``Wilf.noIsolates_of_allowed,
     ``Wilf.noIsolates_hard_of_batches, ``Wilf.UnaryPair.unary_count,

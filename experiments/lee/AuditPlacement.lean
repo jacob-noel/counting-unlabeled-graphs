@@ -1,6 +1,4 @@
-import Specification
-import Mathlib.Data.Nat.Size
-import DegreeTheorems
+import DegreeSolution
 import FixedDegree
 import StageOrder
 import GraphIso.Solver.ValenceBounded
@@ -16,61 +14,32 @@ open Lean GraphCounting.Wilf.Degrees.Bounded
 
 section MaskTest
 
-open GraphCounting.Wilf Turing.MultiTapeTM
-open scoped Classical
+open UnlabelledGraphs Turing.MultiTapeTM Cslib.Complexity
 
--- State the counts directly on the quotient used by the public specification.
--- A class is counted precisely when every representative passes the test.
-private noncomputable def classes (n : ℕ) (S : ℕ → Prop) : ℕ :=
-  Nat.card {q : Quotient (UnlabelledGraphs.isomorphism n) //
-    ∀ G : SimpleGraph (Fin n), Quotient.mk _ G = q → ∀ v, S (G.degree v)}
-
-private theorem classes_eq (n : ℕ) (S : ℕ → Prop) : classes n S = Degrees.count n S := by
-  refine Nat.card_congr (Equiv.subtypeEquivRight fun q => ?_)
-  induction q using Quotient.inductionOn with
-  | _ G =>
-    constructor
-    · exact fun h => h G rfl
-    · intro h H eq
-      obtain ⟨e⟩ := Quotient.exact eq
-      exact (Degrees.passes_iff S e).mpr h
-
--- Theorem 1.3. A single polynomial and a single verifier serve all masks.
+-- Unfold the public input and verifier lengths to check their quantifier order.
 example : ∃ (b : Polynomial ℕ) (V : List Bool × List Bool → Bool),
     ComputableInPolyTime V (encProd encBits encBits) encBool ∧
     ∀ mask : List Bool,
-      classes mask.length (fun d => mask[d]? = some true) =
+      degreeCount mask.length (fun d => mask[d]? = some true) =
       (Finset.univ.filter fun w : Fin (b.eval mask.length) → Bool =>
-        V (mask, List.ofFn w) = true).card := by
-  obtain ⟨b,V,time,count⟩ := allowed_degrees
-  refine ⟨b,V,time,fun mask => ?_⟩
-  rw [classes_eq]
-  exact count mask
+        V (mask, List.ofFn w) = true).card :=
+  allowed_degrees
 
--- Corollary 1.4. The degree bound is input to the verifier.
+-- Check the unary index formula independently of the pairing implementation.
 example :
-    (fun p : ℕ × ℕ => classes p.1 (· = p.2)) ∈ Cslib.Complexity.SharpP (encProd encUnary encUnary) ∧
-    (fun p : ℕ × ℕ => classes p.1 (· ≤ p.2)) ∈ Cslib.Complexity.SharpP (encProd encUnary encUnary) := by
-  simp only [classes_eq]
-  exact ⟨degree_counts.1, degree_counts.2.1⟩
+    (fun p : ℕ × ℕ => degreeCount p.1 (· = p.2)) ∈ SharpP (encProd encUnary encUnary) ∧
+    (fun p : ℕ × ℕ => degreeCount p.1 (· ≤ p.2)) ∈ SharpP (encProd encUnary encUnary) ∧
+    ∃ r m : ℕ → ℕ, r ∈ SharpP₁ ∧ m ∈ SharpP₁ ∧ ∀ n k : ℕ,
+      r ((n+k+1).choose 2 + k) = degreeCount n (· = k) ∧
+      m ((n+k+1).choose 2 + k) = degreeCount n (· ≤ k) :=
+  degree_counts
 
--- Corollary 1.5. Use addition to check the first difference in ℕ
--- without truncation. Test nonadaptivity using the public relation.
+-- Both the additive identity and the reduction come from the named result.
 example :
-    let a := fun n => classes n (0 < ·)
-    a 0 = 1 ∧ (∀ n, a (n+1) + UnlabelledGraphs.u n = UnlabelledGraphs.u (n+1)) ∧
-      a ∈ UnlabelledGraphs.SharpP₁ ∧
-      ∀ f ∈ UnlabelledGraphs.SharpP₁, UnlabelledGraphs.Reduces f a := by
-  simp only [classes_eq]
-  obtain ⟨zero,_,mem,hard⟩ := first_difference
-  refine ⟨zero,fun n => (u_succ n).symm,mem,?_⟩
-  intro f hf
-  obtain ⟨r⟩ := hard f hf
-  obtain ⟨p,width⟩ := r.width_poly.polyBounded_length.exists_polynomial
-  refine ⟨r.queries,r.decode,p,r.queries_poly,r.decode_poly,?_,r.correct⟩
-  intro n q hq
-  have bound : r.width n ≤ p.eval n := by simpa using width n
-  simpa only [noIsolates, encNat_apply, Nat.size_eq_bits_len] using (r.size n q hq).trans bound
+    let a := fun n => degreeCount n (0 < ·)
+    a 0 = 1 ∧ (∀ n, u (n+1) = a (n+1) + u n) ∧
+      a ∈ SharpP₁ ∧ ∀ f ∈ SharpP₁, Reduces f a :=
+  first_difference
 
 end MaskTest
 
@@ -85,7 +54,7 @@ private def used (env : Environment) (root : Name) : NameSet := Id.run do
     let some info := env.checked.get.find? name | continue
     let some value := info.value? (allowOpaque := true) | continue
     for dep in value.getUsedConstants do
-      if [`Placement, `GraphCounting,
+      if [`UnlabelledGraphs, `Placement, `GraphCounting,
           `GraphIso, `Turing.TM2, `_private].any
           (·.isPrefixOf dep) then
         todo := dep :: todo
@@ -99,7 +68,9 @@ private def requireProof (root : Name) (required : List Name) : Elab.Command.Com
 
 run_cmd do
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
-  for name in [``GraphCounting.Wilf.allowed_degrees, ``GraphCounting.Wilf.degree_counts,
+  for name in [``UnlabelledGraphs.allowed_degrees, ``UnlabelledGraphs.degree_counts,
+      ``UnlabelledGraphs.first_difference,
+      ``GraphCounting.Wilf.allowed_degrees, ``GraphCounting.Wilf.degree_counts,
       ``GraphCounting.Wilf.first_difference, ``regular_fixed, ``maximumDegree_fixed, ``restricted_mem, ``allowed_of_large, ``allowed_of_table,
       ``allowed_of_descriptions, ``Placement.simpleForm_poly,
       ``Placement.graph_poly, ``bounded_count, ``Placement.graph_eq_iff, ``Placement.labeling_coset_poly, ``Placement.label_poly, ``Placement.select_iff,
@@ -110,10 +81,19 @@ run_cmd do
       ``GraphIso.Graph.gi_bounded_all_simpleGraph'] do
     let extra := (← collectAxioms name).filter fun ax => !allowed.contains ax
     unless extra.isEmpty do throwError m!"Unexpected axioms in {name}: {extra}"
+  requireProof ``UnlabelledGraphs.allowed_degrees
+    [``GraphCounting.Wilf.allowed_degrees, ``GraphCounting.Wilf.Degrees.passes_iff]
+  requireProof ``UnlabelledGraphs.degree_counts
+    [``GraphCounting.Wilf.degree_counts, ``GraphCounting.Wilf.UnaryPair.unpack_pack]
+  requireProof ``UnlabelledGraphs.first_difference
+    [``GraphCounting.Wilf.first_difference, ``GraphCounting.Wilf.u_succ,
+     ``UnlabelledGraphs.reduces_of_batch]
   requireProof ``GraphCounting.Wilf.degree_counts
     [``GraphCounting.Wilf.allowed_degrees, ``GraphCounting.Wilf.degree_counts_of_allowed]
   requireProof ``GraphCounting.Wilf.first_difference
     [``GraphCounting.Wilf.allowed_degrees, ``GraphCounting.Wilf.first_difference_of_allowed,
+     ``GraphCounting.Wilf.noIsolates_zero, ``GraphCounting.Wilf.u_zero, ``GraphCounting.Wilf.u_succ,
+     ``GraphCounting.Wilf.noIsolates_of_allowed,
      ``GraphCounting.Wilf.noIsolates_hard, ``GraphCounting.Wilf.graph_hard]
   requireProof ``GraphCounting.Wilf.allowed_degrees [
     ``allowed_of_descriptions, ``restricted_mem, ``Placement.simpleForm_poly,

@@ -1,12 +1,15 @@
 {
   "challenge_module": "Challenge",
-  "solution_module": "Solution",
+  "solution_module": "DegreeSolution",
   "theorem_names": [
     "UnlabelledGraphs.membership",
     "UnlabelledGraphs.hardness",
     "UnlabelledGraphs.completeness",
     "UnlabelledGraphs.wilf",
-    "UnlabelledGraphs.conjecture"
+    "UnlabelledGraphs.conjecture",
+    "UnlabelledGraphs.allowed_degrees",
+    "UnlabelledGraphs.degree_counts",
+    "UnlabelledGraphs.first_difference"
   ],
   "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
 }
