@@ -19,10 +19,20 @@ jobs:
       - name: Install the pinned Lean toolchain and bubblewrap
         run: |
           sudo apt-get update
-          sudo apt-get install --yes bubblewrap elan
+          sudo apt-get install --yes bubblewrap zstd
           bwrap --ro-bind / / --unshare-all --die-with-parent -- /usr/bin/true
-          elan toolchain install "$(cat lean-toolchain)"
-          lake --version
+          version=4.37.0
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v$version"
+          archive="lean-$version-linux.tar.zst"
+          sha=7b808df6098591a7f3ce1d473e7a6d55043683fc9fb35242db744ce871f25a43
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/leanprover/lean4/releases/download/v$version/$archive"
+          echo "$sha  $archive" | sha256sum --check
+          tar --zstd -xf "$archive"
+          echo "$RUNNER_TEMP/lean-$version-linux/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/lean-$version-linux/bin/lake" --version
+          df -h "$RUNNER_TEMP"
       - name: Fetch the pinned graph algorithms
         run: |
           repo="$RUNNER_TEMP/graph-iso-lean"
